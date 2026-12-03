@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useAuth, useAsync, useT, useToast, useConsultation, ChatPane, ChartView, Modal, Spinner, ErrorBox, mmss, rupees } from '@astro/shared';
+import { useAuth, useAsync, useT, useToast, useConsultation, useVoiceCall, CallPanel, ChatPane, ChartView, Modal, Spinner, ErrorBox, mmss, rupees } from '@astro/shared';
 import { Icon, AstroAvatar, useWallet } from '../brand.jsx';
 
 const toBase64 = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
@@ -21,6 +21,14 @@ export default function ConsultationRoom() {
   const [toast, show] = useToast();
   const fileRef = useRef();
   const k = session.consultation;
+  const call = useVoiceCall(id, { enabled: k?.mode === 'voice' });
+  const [translate, setTranslate] = useState(() => { try { return localStorage.getItem('astro.translate') === '1'; } catch { return false; } });
+  const toggleTranslate = () => {
+    const next = !translate;
+    setTranslate(next);
+    try { localStorage.setItem('astro.translate', next ? '1' : '0'); } catch { /* storage unavailable */ }
+    if (next) show(t('core.translateOn'));
+  };
   const chart = useAsync(() => (chartOpen ? api.get(`/consultations/${id}/client-chart`) : Promise.resolve(null)), [id, chartOpen]);
   const review = useAsync(() => api.get('/bookings').then((bs) => bs.find((b) => b.consultation?.consultationId === id)), [id, k?.status]);
 
@@ -53,6 +61,7 @@ export default function ConsultationRoom() {
   };
   const items = [
     ['kundli', t('chat.viewKundli'), () => setChartOpen(true), true],
+    ['globe', `${translate ? '✓ ' : ''}${t('core.translate')}`, toggleTranslate, true],
     ['timer', t('chat.extend'), () => setExtendOpen(true), live && k.paymentMethod === 'wallet'],
     ['receipt', t('chat.receipt'), () => navigate(`/bookings/${k.bookingId}`), true],
     ['lifebuoy', t('chat.report'), () => navigate('/support'), true],
@@ -79,11 +88,12 @@ export default function ConsultationRoom() {
           <span>{live ? rupees(session.timer?.runningAmount || 0) : rupees(k.chargedPaise ?? k.finalAmountPaise ?? 0)}</span>
         </div>
       )}
+      {k.mode === 'voice' && !ended && <CallPanel call={call} live={live} peerName={k.astrologer.name} />}
       {waiting && <div className="alert alert-info" style={{ borderRadius: 0 }}><span>{waiting}{k.status === 'requested' && <><br /><span className="small">{t('chat.waitingNote')}</span></>}</span></div>}
       {session.connection !== 'online' && !ended && <div className="chat-banner">{t('core.reconnecting')}</div>}
       <div className="ws-body chart-closed" style={{ flex: 1, minHeight: 0 }}>
         <div className="ws-chat">
-          <ChatPane session={session} placeholder={t('chat.type')} disabledReason={ended ? t('chat.ended') : t('chat.opens')}
+          <ChatPane session={session} translate={translate} placeholder={t('chat.type')} disabledReason={ended ? t('chat.ended') : t('chat.opens')}
             composerStart={live ? (
               <>
                 <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden onChange={attach} />

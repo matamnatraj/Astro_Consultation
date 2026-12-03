@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth, useAsync, useT, useToast, useMediaQuery, Spinner, ErrorBox } from '@astro/shared';
 import { Icon, AstrologerCard, useFilters, filtersToQuery, activeFilterCount, EMPTY_FILTERS, LANGUAGE_OPTIONS, SPECIALTY_OPTIONS, useAppConfig, useFavoriteToggle } from '../brand.jsx';
 
@@ -8,6 +8,7 @@ const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [.
 
 function FilterPanel({ f, setF, onClose }) {
   const t = useT();
+  const navigate = useNavigate();
   const [d, setD] = useState(f);
   useEffect(() => setD(f), [f]);
   const set = (patch) => setD((x) => ({ ...x, ...patch }));
@@ -51,7 +52,7 @@ export default function Astrologers() {
   const list = useAsync(() => api.get(`/astrologers?${query}`), [query]);
   const toggleFavorite = useFavoriteToggle(list.setData, show);
   const callEnabled = cfg.enabledModes.includes('voice');
-  const onCall = () => show(t('common.callComingSoon'), 'info');
+  const onCall = (a) => navigate(`/consult/${a.astrologerId}?mode=voice`);
   const panelOpen = !isMobile || showFilters;
 
   return (

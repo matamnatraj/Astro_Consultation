@@ -51,6 +51,12 @@ export default function Home() {
         </div>
       )}
 
+      <Link to="/ai" className="av-dark av-ai-card">
+        <span className="av-ai-badge"><Icon name="bot" size={28} /></span>
+        <span className="grow"><strong className="gold">{t('ai.homeTitle')}</strong><span className="sub small" style={{ display: 'block' }}>{t('ai.homeBody', { n: cfg.ai?.freeQuestions ?? 3 })}</span></span>
+        <span className="btn btn-primary btn-sm">{t('ai.homeCta')} →</span>
+      </Link>
+
       <div className="av-promos">{slides.map(({ key, ...s }) => <PromoBanner key={key} {...s} />)}</div>
 
       <div className="av-quick">
@@ -58,6 +64,7 @@ export default function Home() {
         <button type="button" onClick={() => (callEnabled ? go({ mode: 'voice' }) : show(t('common.callComingSoon'), 'info'))}><span className="ico"><Icon name="phone" /></span>{t('common.call')}</button>
         <Link to="/kundli"><span className="ico"><Icon name="kundli" /></span>{t('tab.kundli')}</Link>
         <Link to="/matching"><span className="ico"><Icon name="matching" /></span>{t('quick.match')}</Link>
+        <Link to="/panchang"><span className="ico"><Icon name="sun" /></span>{t('quick.panchang')}</Link>
       </div>
 
       <SectionHeader title={t('home.categories')} to="/astrologers" onViewAll={() => setFilters({ ...EMPTY_FILTERS })} />

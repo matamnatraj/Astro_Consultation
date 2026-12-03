@@ -21,7 +21,7 @@ export default function Consult() {
   const [when, setWhen] = useState(null);
   const [slotId, setSlotId] = useState(null);
   const [bpId, setBpId] = useState(null);
-  const [topic, setTopic] = useState('');
+  const [topic, setTopic] = useState(() => { let h = ''; try { h = sessionStorage.getItem('astro.handoffTopic') || ''; } catch { /* storage unavailable */ } return (params.get('topic') || h).slice(0, 300); });
   const [policyOpen, setPolicyOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);

@@ -1,10 +1,11 @@
-import { Link } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth, useAsync, useT, useToast, Spinner } from '@astro/shared';
 import { Icon, AstrologerCard, useAppConfig, useFavoriteToggle } from '../brand.jsx';
 
 export default function Favorites() {
   const { api } = useAuth();
   const t = useT();
+  const navigate = useNavigate();
   const cfg = useAppConfig();
   const list = useAsync(() => api.get('/astrologers?favorites=true&sort=popular'), []);
   const [toast, show] = useToast();
@@ -18,7 +19,7 @@ export default function Favorites() {
           <Icon name="heart" size={40} style={{ color: 'var(--primary)' }} /><strong>{t('x.noFavs')}</strong><span className="small muted">{t('x.noFavsBody')}</span>
           <Link to="/astrologers" className="btn btn-primary">{t('astro.title')}</Link>
         </div>
-      ) : <div className="av-grid">{items.map((a) => <AstrologerCard key={a.astrologerId} a={a} onToggleFavorite={toggle} callEnabled={cfg.enabledModes.includes('voice')} onCall={() => show(t('common.callComingSoon'), 'info')} />)}</div>}
+      ) : <div className="av-grid">{items.map((a) => <AstrologerCard key={a.astrologerId} a={a} onToggleFavorite={toggle} callEnabled={cfg.enabledModes.includes('voice')} onCall={(a) => navigate(`/consult/${a.astrologerId}?mode=voice`)} />)}</div>}
       {toast}
     </div>
   );

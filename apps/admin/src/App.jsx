@@ -12,11 +12,13 @@ import Support from './pages/Support.jsx';
 import Reviews from './pages/Reviews.jsx';
 import Reports from './pages/Reports.jsx';
 import { Admins, Audit, Consents } from './pages/Governance.jsx';
+import { AiReview, AiRules } from './pages/AiReview.jsx';
 
 const NAV = [
   ['sec.operations', [['/', 'nav.dashboard', 'dashboard.view'], ['/astrologers', 'nav.astrologers', 'astrologers.view'], ['/customers', 'nav.customers', 'customers.view'], ['/bookings', 'nav.bookings', 'bookings.view'], ['/support', 'nav.support', 'support.manage'], ['/reviews', 'nav.reviews', 'reviews.moderate']]],
   ['sec.finance', [['/payments', 'nav.payments', 'payments.view'], ['/finance', 'nav.finance', 'payouts.manage']]],
   ['sec.content', [['/content', 'nav.content', 'content.view'], ['/consents', 'nav.consents', 'customers.view']]],
+  ['sec.ai', [['/ai', 'nav.aiReview', 'ai.review'], ['/ai/rules', 'nav.aiRules', 'ai.rules']]],
   ['sec.insights', [['/reports', 'nav.reports', 'reports.view']]],
   ['sec.governance', [['/admins', 'nav.admins', 'admins.manage'], ['/audit', 'nav.audit', 'audit.view']]],
 ];
@@ -54,6 +56,8 @@ function Shell() {
             {R('/support', 'support.manage', <Support />)}
             {R('/reviews', 'reviews.moderate', <Reviews />)}
             {R('/reports', 'reports.view', <Reports />)}
+            {R('/ai', 'ai.review', <AiReview />)}
+            {R('/ai/rules', 'ai.rules', <AiRules />)}
             {R('/admins', 'admins.manage', <Admins />)}
             {R('/audit', 'audit.view', <Audit />)}
             <Route path="*" element={<Navigate to={sections[0]?.[1][0]?.[0] || '/'} replace />} />

@@ -10,6 +10,7 @@ export const LANGS = [
   { code: 'kn', native: 'ಕನ್ನಡ', label: 'Kannada' },
   { code: 'mr', native: 'मराठी', label: 'Marathi' },
   { code: 'bn', native: 'বাংলা', label: 'Bengali' },
+  { code: 'gu', native: 'ગુજરાતી', label: 'Gujarati' },
 ];
 
 // Strings used by this package's shared components (login, consent, notifications, assistant, chat).
@@ -23,6 +24,10 @@ const CORE = {
     'core.createTicket': 'Create support ticket', 'core.cancel': 'Cancel', 'core.askPh': 'Ask about bookings, payments, the app…', 'core.ask': 'Ask',
     'core.typeMsg': 'Type a message…', 'core.reconnecting': 'Reconnecting… messages will sync automatically.', 'core.failed': 'Failed — tap to retry', 'core.sending': 'Sending…', 'core.chatOpens': 'Chat opens when the session starts', 'core.send': 'Send', 'core.retry': 'Retry',
     'lang.choose': 'Choose your app language', 'lang.apply': 'APPLY', 'lang.note': 'Profiles and chats stay in the language they were written in.', 'lang.title': 'App language',
+    'call.title': 'Voice call', 'call.ready': 'Ready to call {name}', 'call.calling': 'Calling {name}…', 'call.incoming': '{name} is calling you', 'call.connecting': 'Connecting…',
+    'call.connected': 'On call', 'call.ended': 'Call ended', 'call.declined': '{name} declined the call', 'call.failed': 'Call failed', 'call.peerMuted': 'they are muted',
+    'call.startFirst': 'The call opens when the session starts.', 'call.accept': 'Accept', 'call.decline': 'Decline', 'call.start': 'Start call', 'call.mute': 'Mute', 'call.unmute': 'Unmute', 'call.hangup': 'Hang up',
+    'core.translate': 'Translate messages', 'core.translateOn': 'Translating into your language (AI). The original stays above each translation.',
   },
   hi: {
     'core.identifier': 'मोबाइल नंबर या ईमेल', 'core.sendCode': 'वन-टाइम कोड भेजें', 'core.codeSent': 'यहाँ भेजा गया 6 अंकों का कोड दर्ज करें:', 'core.devCode': 'डेवलपमेंट मोड: कोड {code} पहले से भरा गया।',
@@ -97,27 +102,29 @@ function format(s, vars) {
 const makeT = (dicts, lang) => (key, vars) => format(dicts[lang]?.[key] ?? dicts.en?.[key] ?? key, vars);
 const merge = (extra = {}) => Object.fromEntries(LANGS.map(({ code }) => [code, { ...CORE[code], ...(extra[code] || {}) }]));
 
-const I18nContext = createContext({ lang: 'en', t: makeT(merge(), 'en'), setLang: () => {}, onChange: () => () => {}, hasLocalChoice: () => false });
+const I18nContext = createContext({ lang: 'en', langs: LANGS, t: makeT(merge(), 'en'), setLang: () => {}, onChange: () => () => {}, hasLocalChoice: () => false });
 export const useI18n = () => useContext(I18nContext);
 export const useT = () => useContext(I18nContext).t;
 
 /** Holds the app language for one web app: its own `dictionaries` plus this package's shared strings. */
 export function I18nProvider({ dictionaries, storageKey, children }) {
   const dicts = useMemo(() => merge(dictionaries), [dictionaries]);
-  const [lang, setLangState] = useState(() => { const v = read(storageKey); return v && dicts[v] ? v : 'en'; });
+  // Offer only the languages this app has been translated into.
+  const langs = useMemo(() => LANGS.filter((l) => l.code === 'en' || dictionaries?.[l.code]), [dictionaries]);
+  const [lang, setLangState] = useState(() => { const v = read(storageKey); return v && langs.some((l) => l.code === v) ? v : 'en'; });
   const [listeners] = useState(() => new Set());
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const setLang = useCallback((code, { persistRemote = true } = {}) => {
-    if (!dicts[code]) return;
+    if (!langs.some((l) => l.code === code)) return;
     setLangState(code);
     write(storageKey, code);
     if (persistRemote) listeners.forEach((l) => l(code));
-  }, [dicts, listeners, storageKey]);
+  }, [langs, listeners, storageKey]);
   const value = useMemo(() => ({
-    lang, setLang, t: makeT(dicts, lang),
+    lang, langs, setLang, t: makeT(dicts, lang),
     hasLocalChoice: () => Boolean(read(storageKey)),
     onChange: (l) => { listeners.add(l); return () => listeners.delete(l); },
-  }), [lang, setLang, dicts, listeners, storageKey]);
+  }), [lang, langs, setLang, dicts, listeners, storageKey]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
@@ -135,7 +142,7 @@ export function LanguageSync({ load, save }) {
 
 /** Dialog with a grid of languages and an APPLY button. */
 export function LanguagePicker({ open, onClose }) {
-  const { lang, setLang, t } = useI18n();
+  const { lang, langs, setLang, t } = useI18n();
   const [pick, setPick] = useState(lang);
   useEffect(() => { if (open) setPick(lang); }, [open, lang]);
   useEffect(() => {
@@ -151,7 +158,7 @@ export function LanguagePicker({ open, onClose }) {
         <div className="modal-head"><h3>{t('lang.choose')}</h3><button className="icon-btn" aria-label="Close" onClick={onClose}>✕</button></div>
         <div className="modal-body">
           <div className="lang-grid" role="radiogroup">
-            {LANGS.map((l) => (
+            {langs.map((l) => (
               <button key={l.code} type="button" role="radio" aria-checked={pick === l.code} aria-label={l.label} className={`lang-tile${pick === l.code ? ' active' : ''}`} onClick={() => setPick(l.code)}>
                 <span className="lang-native" lang={l.code}>{l.short || l.native}</span>
                 <span className="lang-label">{l.label}</span>

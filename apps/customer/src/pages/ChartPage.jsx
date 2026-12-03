@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import KundliInsights from './KundliInsights.jsx';
 import { useAuth, useAsync, Card, ChartView, Spinner, ErrorBox, Badge, Button, fmtDateTime, useToast } from '@astro/shared';
 
 export default function ChartPage() {
@@ -34,6 +35,7 @@ export default function ChartPage() {
         <div className="page-head"><div><h1>{profile.data.fullName}'s chart</h1><p>{profile.data.birthDate} · {profile.data.birthTime?.slice(0, 5) || 'time unknown'} · {profile.data.placeName}</p></div></div>
         <ErrorBox error={err} />
         <Card><ChartView chart={chart} birthProfile={profile.data} availability={chart?.status} onRegenerate={regenerate} regenerating={busy} /></Card>
+        <KundliInsights birthProfileId={birthProfileId} />
       </div>
       <div className="stack">
         <Card title="Generate">

@@ -20,6 +20,8 @@ import Favorites from './pages/Favorites.jsx';
 import ChartPage from './pages/ChartPage.jsx';
 import Support from './pages/Support.jsx';
 import Matching, { MatchResult } from './pages/Matching.jsx';
+import AiAstrologer from './pages/AiAstrologer.jsx';
+import Panchang from './pages/Panchang.jsx';
 
 const NAV = [['/', 'tab.home', 'home'], ['/astrologers', 'tab.astrologers', 'astro'], ['/kundli', 'tab.kundli', 'kundli'], ['/wallet', 'tab.wallet', 'wallet'], ['/profile', 'tab.profile', 'user']];
 
@@ -54,6 +56,7 @@ function Shell() {
       </header>
       <Routes>
         <Route path="/consultations/:id" element={<ConsultationRoom />} />
+        <Route path="/ai" element={<AiAstrologer />} />
         <Route path="*" element={
           <main className="main">
             <Routes>
@@ -70,6 +73,7 @@ function Shell() {
               <Route path="/kundli" element={<Kundli />} />
               <Route path="/predictions" element={<Predictions />} />
               <Route path="/matching" element={<Matching />} />
+              <Route path="/panchang" element={<Panchang />} />
               <Route path="/matching/:id" element={<MatchResult />} />
               <Route path="/profile" element={<ProfileMenu />} />
               <Route path="/account" element={<Account />} />
