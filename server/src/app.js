@@ -20,6 +20,9 @@ import { filesRouter } from './modules/files/storage.js';
 import walletRoutes from './modules/wallet/routes.js';
 import appConfigRoutes from './modules/content/appConfig.js';
 import matchingRoutes from './modules/matching/routes.js';
+import astroRoutes from './modules/astro/routes.js';
+import aiRoutes from './modules/ai/routes.js';
+import aiAdminRoutes from './modules/ai/admin.js';
 
 export function createApp() {
   const app = express();
@@ -56,11 +59,14 @@ export function createApp() {
   v1.use('/devices', deviceRoutes);
   v1.use('/support', supportRoutes);
   v1.use('/assistant', assistantRoutes);
+  v1.use('/ai', aiRoutes);
+  v1.use('/admin/ai', aiAdminRoutes);
   v1.use('/admin', adminRoutes);
   v1.use('/files', filesRouter);
   v1.use('/wallet', walletRoutes);
   v1.use('/config', appConfigRoutes);
   v1.use('/matching', matchingRoutes);
+  v1.use('/astro', astroRoutes);
   app.use('/v1', v1);
 
   app.use((_req, _res, next) => next(new AppError(404, 'not_found', 'Route not found')));

@@ -10,10 +10,10 @@ import { unauthorized, forbidden } from './errors.js';
 export const ADMIN_PERMISSIONS = {
   super_admin: ['*'],
   support: ['dashboard.view', 'customers.view', 'customers.manage', 'astrologers.view', 'astrologers.manage', 'bookings.view',
-    'bookings.manage', 'support.manage', 'reviews.moderate', 'content.view', 'reports.view'],
+    'bookings.manage', 'support.manage', 'reviews.moderate', 'content.view', 'reports.view', 'ai.review'],
   finance: ['dashboard.view', 'bookings.view', 'payments.view', 'payments.refund', 'payouts.manage',
     'commission.manage', 'reports.view', 'reports.export'],
-  content: ['dashboard.view', 'content.view', 'content.manage', 'reports.view'],
+  content: ['dashboard.view', 'content.view', 'content.manage', 'reports.view', 'ai.review', 'ai.rules'],
 };
 
 export function hasPermission(user, perm) {

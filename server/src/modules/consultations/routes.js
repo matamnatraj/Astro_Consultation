@@ -16,6 +16,10 @@ import { postEntry } from '../wallet/service.js';
 import { REVIEW_TAGS } from '../content/appConfig.js';
 import { rupees } from '../../lib/money.js';
 import { badRequest } from '../../lib/errors.js';
+import { profileInsights } from '../charts/compute.js';
+import { ai } from '../../providers/ai/index.js';
+import { LANGUAGES } from '../../lib/languages.js';
+import { LANGUAGE_NAMES } from '../ai/prompt.js';
 
 const r = Router();
 r.use(authenticate);
@@ -321,3 +325,59 @@ r.post('/:id/extend', requireRole('customer'), async (req, res) => {
 });
 
 export default r;
+
+// ───────────── Astrologer co-pilot: computed chart highlights + AI talking points ─────────────
+const copilotCache = new Map(); // consultationId -> { at, body }
+r.get('/:id/copilot', rateLimit('copilot', 20, 600, (req) => req.user.userId), async (req, res) => {
+  const { c, role } = await authorizeClientData(req, 'consultation_copilot');
+  if (role !== 'astrologer') throw forbidden('The co-pilot is for the astrologer');
+  const cached = copilotCache.get(c.consultation_id);
+  if (cached && Date.now() - cached.at < 10 * 60_000 && !req.query.refresh) return res.json(cached.body);
+  const bp = await one('SELECT * FROM birth_profiles WHERE birth_profile_id = $1', [c.birth_profile_id]);
+  const { chart, navamsa, dasha, yogas, doshas, sadeSati } = profileInsights(bp);
+  const recent = await many(`SELECT sender_role, content FROM messages WHERE consultation_id = $1 AND kind = 'text' ORDER BY seq DESC LIMIT 12`, [c.consultation_id]);
+  const facts = {
+    summary: chart.summary, lagnaReliable: chart.ascendant.reliable,
+    planets: chart.planets.map((p) => `${p.name} ${p.sign} H${p.house}${p.retrograde && !['Rahu', 'Ketu'].includes(p.name) ? ' R' : ''}`),
+    dasha: dasha ? `${dasha.mahadasha.lord}/${dasha.antardasha.lord} until ${dasha.antardasha.end.slice(0, 10)}` : null,
+    yogas: yogas.filter((y) => y.present).map((y) => y.name), doshas: doshas.filter((d) => d.present).map((d) => d.name),
+    vargottama: navamsa.planets.filter((p) => p.vargottama).map((p) => p.name),
+    sadeSati: sadeSati.active ? `${sadeSati.phase} phase until ${sadeSati.end}` : 'not active',
+  };
+  let talkingPoints = await ai.complete({
+    task: 'copilot', maxTokens: 600,
+    system: 'You assist a professional Vedic astrologer during a paid consultation. From the computed chart facts and the customer\'s question, list 3 to 5 short talking points (one line each, starting with "- "), naming the chart basis for each. Do not invent facts beyond those given. No fear-based or fatalistic statements. The astrologer decides what to say.',
+    prompt: `<topic>${c.topic || 'not stated'}</topic>\n<facts>${JSON.stringify(facts)}</facts>\n<recent_chat>${recent.reverse().map((m) => `${m.sender_role}: ${m.content}`).join('\n').slice(-3000)}</recent_chat>`,
+  });
+  if (!talkingPoints) {
+    talkingPoints = [
+      dasha && `- Running ${facts.dasha}: frame timing around the ${dasha.antardasha.lord} sub-period.`,
+      facts.yogas.length && `- Yogas present: ${facts.yogas.slice(0, 3).join(', ')}.`,
+      facts.doshas.length && `- Doshas flagged: ${facts.doshas.join(', ')} — check cancellations before mentioning.`,
+      `- Sade Sati: ${facts.sadeSati}.`,
+      !facts.lagnaReliable && '- Birth time is not exact: lean on Moon-based analysis.',
+    ].filter(Boolean).join('\n');
+  }
+  await audit(null, { actor: req.user, action: 'chart.copilot', targetType: 'birth_profile', targetId: c.birth_profile_id, purpose: 'consultation', context: { consultationId: c.consultation_id }, ip: req.ip });
+  const body = { facts, talkingPoints, generatedAt: new Date().toISOString(), provider: ai.provider, note: 'AI suggestions for the astrologer only. Verify against the chart before using.' };
+  copilotCache.set(c.consultation_id, { at: Date.now(), body });
+  res.json(body);
+});
+
+// ───────────── Live chat translation (cached per message and language) ─────────────
+r.post('/:id/messages/:messageId/translate', rateLimit('translate', 120, 600, (req) => req.user.userId), async (req, res) => {
+  const { to } = parse(z.object({ to: z.enum(LANGUAGES) }), req.body);
+  const { c } = await forParticipant(req);
+  const m = await one(`SELECT message_id, content, kind FROM messages WHERE message_id = $1 AND consultation_id = $2`, [req.params.messageId, c.consultation_id]);
+  if (!m || m.kind !== 'text') throw notFound('Message');
+  const hit = await one('SELECT text FROM message_translations WHERE message_id = $1 AND lang = $2', [m.message_id, to]);
+  if (hit) return res.json({ messageId: m.message_id, lang: to, text: hit.text, cached: true });
+  const text = await ai.complete({
+    task: 'translate', maxTokens: 1200,
+    system: `Translate the chat message inside <text> into ${LANGUAGE_NAMES[to]} (native script). Keep names and astrology terms (dasha, nakshatra, Lagna, planet names) recognisable. Output only the translation, nothing else.`,
+    prompt: `<text>${m.content}</text>`,
+  });
+  if (!text) throw badRequest('This message could not be translated');
+  await one(`INSERT INTO message_translations (message_id, lang, text) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING 1`, [m.message_id, to, text]);
+  res.json({ messageId: m.message_id, lang: to, text, cached: false });
+});

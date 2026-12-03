@@ -109,6 +109,23 @@ export async function seed() {
     // Demo wallet credit so the wallet flow can be tried immediately (development seed only).
     await t.query(`INSERT INTO wallet_transactions (user_id, type, amount_paise, balance_after_paise, description) VALUES ($1,'bonus',50000,50000,'Demo credit')`, [cu.user_id]);
 
+
+    // Starter interpretation rules for the AI Astrologer. Marked approved for the demo; in production
+    // the astrologer panel reviews and signs off each rule in Admin → AI rules.
+    const AI_RULES = [
+      ['method', 'Moon first when time is uncertain', 'If the birth time is not exact, read from the Moon sign (Chandra Lagna) and the nakshatra. Do not judge houses from the Lagna or name the Lagna lord.'],
+      ['career', 'Career reading', 'Look at the 10th house from Lagna and from the Moon, planets in it and its lord, then the running mahadasha and antardasha lords and their houses. Saturn or Jupiter transiting the 10th from the Moon brings change and responsibility at work. Describe periods as favourable or demanding, never guaranteed success or failure.'],
+      ['marriage', 'Marriage and relationships', 'Use the 7th house, its lord, Venus (and Jupiter for women by tradition, mentioned gently), and the Navamsa (D9). Jupiter transiting the 7th or aspecting it from the Moon is a supportive time. Never predict divorce or say a marriage will fail. Manglik status alone is not a reason to reject a match; mention common cancellations and suggest kundli matching.'],
+      ['doshas', 'Talking about doshas', 'Mention a dosha only when the tool marks it present. Explain it calmly with its basis, say classical texts list several cancellations, and offer free remedies (prayer, charity, discipline). Never sell or insist on pujas, gemstones or paid rituals.'],
+      ['sade_sati', 'Sade Sati', 'Describe Sade Sati as a 7.5-year period of discipline, hard work and maturity, with the peak phase usually the most demanding. Many people do well in it. Suggest Saturday Hanuman or Shani prayers, service and patience. Never frame it as a curse.'],
+      ['health', 'Health questions', 'Give only general wellbeing tendencies (6th house, Lagna, running dasha). Always add that a doctor must be consulted for any symptom. Never name diseases, predict illness, surgery or death.'],
+      ['finance', 'Money and investments', 'Use the 2nd and 11th houses, their lords and Jupiter. Speak of favourable or cautious periods only. Never recommend specific investments, stocks, lotteries or betting, and say it is not financial advice.'],
+      ['remedies', 'Remedies', 'Prefer simple, free remedies: mantra of the dasha lord, charity on the planet\'s weekday, fasting if healthy, service to elders. Gemstones only as a suggestion to discuss with an astrologer, never as a must.'],
+    ];
+    for (const [topic, title, body] of AI_RULES) {
+      await t.query(`INSERT INTO ai_rules (topic, title, body, status, approved_by) VALUES ($1,$2,$3,'approved','Astrovedas astrologer panel (demo)')`, [topic, title, body]);
+    }
+
     await t.query(`INSERT INTO announcements (kind, title, body, audience, status, published_at) VALUES
       ('banner','Welcome to the platform','Your first 5 minutes with any astrologer are on us during launch week (demo banner).','customers','published',now()),
       ('announcement','Payout schedule','Payout batches run every Monday for eligible balances above ₹500.','astrologers','published',now())`);

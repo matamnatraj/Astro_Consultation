@@ -2,6 +2,7 @@ import { pool, tx, many } from '../lib/db.js';
 import { config } from '../config.js';
 import { loadConsultation, cancelBeforeStart, markReady, complete, systemMessage } from '../modules/consultations/service.js';
 import { notify } from '../modules/notifications/service.js';
+import { endExpiredSessions } from '../modules/ai/service.js';
 
 const LOCK_ID = 727274; // advisory lock so only one instance runs jobs
 
@@ -77,6 +78,9 @@ export async function runJobsOnce() {
           await notify(t, uid, { type: 'consultation.reminder', title: 'Consultation starting soon', body: 'Your consultation starts within 30 minutes.', data: { consultationId: c.consultation_id }, channels: ['in_app', 'push', 'sms'] });
         }
       }));
+
+      // 8. AI Astrologer sessions past their paid time → settle and release the unused hold.
+      await endExpiredSessions();
     } finally {
       await client.query('SELECT pg_advisory_unlock($1)', [LOCK_ID]);
     }

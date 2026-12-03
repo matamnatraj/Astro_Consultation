@@ -8,6 +8,9 @@ import { searchPlaces } from '../../providers/geo/gazetteer.js';
 import { generateChart, presentChart, CHART_AFFECTING_FIELDS } from '../charts/service.js';
 import { audit } from '../../lib/audit.js';
 import { calculate } from '../../providers/astrology/builtinEngine.js';
+import { profileInsights, presentBirth as presentPerson } from '../charts/compute.js';
+import { kundliReportPdf } from '../charts/report.js';
+import { putObject, signedUrl } from '../files/storage.js';
 
 const r = Router();
 r.use(authenticate, requireRole('customer'));
@@ -170,6 +173,24 @@ r.get('/me/birth-profiles/:id', async (req, res) => {
     [bp.birth_profile_id],
   );
   res.json({ ...presentBirth(bp), versions });
+});
+
+// Yogas, doshas, D9, current dasha and Sade Sati for one saved kundli.
+r.get('/me/birth-profiles/:id/insights', async (req, res) => {
+  const bp = await ownBirthProfile({ one }, req.clientId, req.params.id);
+  const { chart, ...x } = profileInsights(bp);
+  res.json({ person: presentPerson(bp), summary: chart.summary, lagnaReliable: chart.ascendant.reliable, ...x,
+    note: 'Yogas and doshas use common textbook rules; classical texts differ on exceptions. Discuss them with an astrologer.' });
+});
+
+// Downloadable PDF kundli report: generated on demand, stored encrypted, returned as a short-lived link.
+r.post('/me/birth-profiles/:id/report', async (req, res) => {
+  const bp = await ownBirthProfile({ one }, req.clientId, req.params.id);
+  const { chart, ...extras } = profileInsights(bp);
+  const pdf = await kundliReportPdf({ person: presentPerson(bp), chart, extras });
+  const key = await putObject(pdf);
+  await audit(null, { actor: req.user, action: 'kundli.report', targetType: 'birth_profile', targetId: bp.birth_profile_id, purpose: 'customer_download' });
+  res.status(201).json({ url: signedUrl(key, 'application/pdf', 900), expiresInSec: 900, fileName: `kundli-${bp.full_name.replace(/[^\w]+/g, '-').toLowerCase()}.pdf` });
 });
 
 r.put('/me/birth-profiles/:id', async (req, res) => {

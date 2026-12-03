@@ -173,3 +173,22 @@ export function calculate(input, cfg) {
     dasha: cfg.system === 'vedic' ? vimshottari(moon.longitude, input.birthUtc) : null,
   };
 }
+
+/** Sidereal (Lahiri) longitude of one body at a moment — used for transits, Sade Sati and Panchang. */
+export function siderealLongitude(name, date) {
+  const time = A.MakeTime(date);
+  const ay = lahiriAyanamsa(time);
+  if (name === 'Rahu') return norm(meanNode(time) - ay);
+  if (name === 'Ketu') return norm(meanNode(time) + 180 - ay);
+  const body = BODIES.find(([n]) => n === name)?.[1];
+  return norm(tropicalLongitude(name, body, time) - ay);
+}
+
+/** Sunrise and sunset for a place on the UTC day that contains `date` (null in polar day/night). */
+export function sunriseSunset(date, latitude, longitude) {
+  const observer = new A.Observer(latitude, longitude, 0);
+  const start = A.MakeTime(new Date(date.getTime() - 12 * 3600_000));
+  const rise = A.SearchRiseSet(A.Body.Sun, observer, +1, start, 2);
+  const set = rise ? A.SearchRiseSet(A.Body.Sun, observer, -1, rise, 1) : null;
+  return { sunrise: rise ? rise.date : null, sunset: set ? set.date : null };
+}

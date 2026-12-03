@@ -12,11 +12,13 @@
     "test": "node --test --test-concurrency=1 --test-reporter=spec test/*.test.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "astronomy-engine": "2.1.19",
     "cors": "2.8.5",
     "express": "5.1.0",
     "helmet": "8.0.0",
     "jsonwebtoken": "9.0.2",
+    "pdfkit": "^0.21.0",
     "pg": "8.13.1",
     "ws": "8.18.0",
     "zod": "3.23.8"

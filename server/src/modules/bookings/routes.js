@@ -17,7 +17,7 @@ r.use(async (req, _res, next) => { req.clientId = await clientIdFor(req.user.use
 const rateFor = (a, mode) => ({ chat: a.chat_rate_paise, voice: a.voice_rate_paise, video: a.video_rate_paise }[mode]);
 
 // Consultation modes enabled for this release (DPR: decide modes early; MVP = one agreed mode).
-export const ENABLED_MODES = (process.env.ENABLED_MODES || 'chat').split(',');
+export const ENABLED_MODES = (process.env.ENABLED_MODES || 'chat,voice').split(',');
 
 async function quote(astrologerId, mode, durationMinutes) {
   const a = await one(
