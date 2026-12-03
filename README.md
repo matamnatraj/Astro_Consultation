@@ -18,11 +18,24 @@ Native Android and iOS apps for customers and astrologers live in [`mobile/`](mo
 
 ## Languages and Kundli matching
 
-All five apps (customer, astrologer and admin websites, and the two mobile apps) have an app-language picker with English, Hindi, Telugu, Tamil, Kannada, Marathi and Bengali. Customers and astrologers have their choice saved to their account, so it follows them across the website and the phone; the admin console remembers it per browser. Shared strings and the picker live in `packages/shared/src/i18n.jsx` (web) and `mobile/packages/core/src/i18n.js` (mobile); each app's own strings are in its `src/i18n.js` or `src/lib/i18n.js`. The translations need a native-speaker review before launch.
+All five apps (customer, astrologer and admin websites, and the two mobile apps) have an app-language picker with English, Hindi, Telugu, Tamil, Kannada, Marathi and Bengali; the customer website and customer mobile app also offer Gujarati (a picker only lists languages that app has a dictionary for). Customers and astrologers have their choice saved to their account, so it follows them across the website and the phone; the admin console remembers it per browser. Shared strings and the picker live in `packages/shared/src/i18n.jsx` (web) and `mobile/packages/core/src/i18n.js` (mobile); each app's own strings are in its `src/i18n.js` or `src/lib/i18n.js`. The translations need a native-speaker review before launch.
 
 The customer website uses the same **Astrovedas** design as the customer mobile app (cream and saffron theme, Poppins): Home with promo banners and categories, astrologer search with a filter panel and favourites, profiles with stats and reviews, **wallet-paid consultations** (the amount is held, only used minutes are charged, the first consultation gets the welcome gift), a chat room with a live timer and amount, file sharing, extending the session from the wallet, viewing your kundli mid-chat, ratings with tags, the **VEDA Wallet** page with recharge packs and bonuses, Kundli, Predictions, Favourites and a Profile menu.
 
 Kundli matching (Ashtakoota guna milan out of 36, with doshas and Manglik for both people) is in the customer website (**Kundli Matching** in the menu) and the customer mobile app. Matches are saved under Recent matches and shared between the two.
+
+## AI Astrologer, voice calls and astrology tools
+
+- **AI Astrologer (chat and voice)** — customer website (`/ai`) and customer mobile app (Home → *Ask the AI Astrologer*). Answers come from Claude, which reads the customer's saved kundli only through our own chart tools (birth chart, dasha, yogas and doshas, D9, transits and Sade Sati, Panchang, Muhurat), so it never invents chart facts. It follows the **approved interpretation rules** that astrologers write in Admin → *AI interpretation rules*.
+  - Pricing: **3 free questions** per customer, then **₹5/min chat** and **₹8/min voice**, held from the wallet and charged per started minute; unused minutes are released. Change in `server/src/modules/ai/service.js`.
+  - Safety: consent and AI disclosure before the first session; no fear-based or certain predictions; health, legal and money caveats; a distress check runs *before* the model is called and replies with Tele-MANAS 14416 and 112 (in all eight languages); "Report this answer"; flagged and reported sessions go to Admin → *AI conversations* (opening a transcript is audit-logged).
+  - **Hand-off**: one tap summarises the AI conversation and pre-fills it as the topic when booking a human astrologer.
+  - Voice uses on-device speech: the Web Speech API on the website, `expo-speech` and `expo-speech-recognition` on phones (speech input needs a development or store build; in Expo Go use the keyboard's mic).
+  - Set `ANTHROPIC_API_KEY` in `server/.env` to switch from the built-in **demo mode** (template answers from the same chart tools) to real answers. Optional: `AI_MODEL`, `AI_FAST_MODEL` (used for translation, summaries and the co-pilot).
+- **Human voice calls** — voice consultations are bookable (`ENABLED_MODES=chat,voice`). Audio is peer-to-peer WebRTC; the server only relays signalling over the consultation socket and billing follows the session timer, so a dropped call can be redialled at no extra cost. Production needs a **TURN server** (`TURN_URL`, `TURN_USERNAME`, `TURN_CREDENTIAL`) for callers behind strict NATs. On phones, calls need a development or store build (`react-native-webrtc`); Expo Go shows a notice instead.
+- **Live chat translation** — either side of a consultation can translate the other side's messages into their app language (AI, cached per message; the original stays visible).
+- **Astrologer co-pilot** — in the astrologer apps, a private card summarises the client's chart, running dasha, yogas, doshas and transits, with suggested talking points.
+- **Astrology depth** — Navamsa (D9), yogas and doshas, Sade Sati, Panchang and Muhurat finder (`/panchang`), and a downloadable PDF kundli report from the chart page.
 
 ## Quick start
 
@@ -105,13 +118,13 @@ These are working defaults, all configurable, that stand in for decisions the DP
 | Decision | Default used | Where to change |
 |---|---|---|
 | Geography / currency | India, INR, `+91` default prefix | `config.js`, auth normalization |
-| Consultation modes | **Chat only** at launch (voice/video modelled but not bookable) | `ENABLED_MODES` |
+| Consultation modes | **Chat and voice** (video modelled but not bookable) | `ENABLED_MODES` |
 | Pricing | Per-minute, authorize booked duration, charge per started minute | bookings/consultations services |
 | Commission | 30% default platform fee | Admin → Commission rules |
 | Payout | 7-day hold, ₹500 minimum, manual batch + reconciliation | env + Admin → Payouts |
 | Cancellation | Free until accepted; scheduled ≥2h before = free; later or instant-after-accept = 50% fee; astrologer decline/no-show = free | Admin → Policies (versioned rules JSON) |
 | Astrology system | Vedic sidereal (Lahiri), whole-sign houses, Vimshottari dasha; Western tropical also available | `providers/astrology` |
-| AI scope | Support-only assistant (retrieval + live lookups) | `modules/assistant` |
+| AI scope | Support assistant, plus the AI Astrologer (chart-tool grounded, approved rules, human hand-off) | `modules/assistant`, `modules/ai` |
 
 ## What is a stand-in, and what's needed for production
 
@@ -121,7 +134,7 @@ The code is structured so each of these is an adapter swap, not a rewrite:
 - **OTP/SMS/email/push:** codes and messages are logged in development. Wire real providers into `modules/notifications/service.js` and the OTP request handler.
 - **Astrology engine:** the built-in engine uses `astronomy-engine` (high-precision ephemeris) with a Lahiri approximation. It is regression-tested against a well-known published chart. Per DPR §5 it still needs validation against domain-expert-approved reference cases, or replacement with a procured provider behind the same `calculate()` contract.
 - **Geocoding:** a built-in gazetteer of about 70 cities plus manual coordinates. Swap in a geocoding provider for full coverage.
-- **Voice/video:** modes, rates and the state machine support them, but no RTC SDK is integrated.
-- **Mobile apps:** the customer and astrologer apps are responsive web apps (mobile layouts included). Native or Flutter/React Native shells are a later step if required.
+- **Voice/video:** voice calls use WebRTC with STUN by default; add a TURN server for production. Video is modelled but not built.
+- **AI:** without `ANTHROPIC_API_KEY` the AI Astrologer, translation and co-pilot run in demo mode. AI translations of the app strings need a native-speaker review.
 - **Scale and ops:** rate limiting is in-memory (use Redis when running multiple instances), file storage is encrypted local disk (use S3/GCS), and jobs run in-process under a Postgres advisory lock. Add monitoring, backups and CI/CD per DPR §13.
 - **Legal:** the seeded policy texts are marked DRAFT and need review by qualified counsel (privacy, consumer, tax/invoicing).

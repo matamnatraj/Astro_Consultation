@@ -23,7 +23,8 @@ Native mobile apps for the Astrology Consultation Platform, built with **React N
 - **Kundli Matching:** Ashtakoota guna milan out of 36 for a boy and a girl, each from a saved kundli or entered by hand (name, date, time or "don't know", city search). Results show a score ring, the verdict, all 8 kootas, doshas (Nadi, Bhakoot, Gana), Manglik for both, and a shortcut to marriage astrologers. Matches are saved under Recent Matches.
 - **App language:** English, Hindi, Telugu, Tamil, Kannada, Marathi and Bengali. Change it from the login screen, the Home header or Profile → App language; the choice is saved to the account. Have native speakers review the translations (`src/lib/i18n.js`) before launch. Astrologer profiles, chats and the detailed astrology explanations from the server stay in English.
 - **Profile:** consultations, favourites, support, help assistant, account and privacy, sign out.
-- **Audio call:** the screen is built as designed, but switched off until a voice provider is integrated (set `ENABLED_MODES=chat,voice` on the server once it is).
+- **Audio call:** live peer-to-peer voice calls (WebRTC) between customer and astrologer, with ring, accept/decline, mute and redial. Billing follows the session timer.
+- **AI Astrologer:** chat or voice questions answered from the customer's kundli (3 free questions, then per-minute from the wallet), with read-aloud, report and hand-off to a human astrologer.
 
 **Astrologer (Jyotish Partner):** OTP login → dashboard with an **Online** switch and live request queue (accept/decline with countdown) → **consultation workspace** with a dedicated **☉ Birth Chart** button and Chat / Birth Chart tabs. Both panes stay mounted, so switching never interrupts the chat, timer or billing, and an unread badge shows new messages while the chart is open. The workspace also has a client summary, start/end controls and private notes. Plus: consultation history, availability slots, earnings ledger and payouts, profile onboarding (rates, ID upload from the phone, bank details, submit for verification), support and notifications.
 
@@ -53,7 +54,7 @@ The launcher installs dependencies on first run and starts a public tunnel so yo
 
 Demo logins are the same as the web apps: customer `+919900000001`, astrologer `+919800000001`. In development the one-time code is filled in automatically.
 
-> Expo Go can't receive push notifications on Android. Use a build from EAS (below) to test push.
+> Expo Go can't receive push notifications on Android, can't make voice calls (they need `react-native-webrtc`) and can't do speech input for the AI Astrologer (use the keyboard's mic instead). Everything else works in Expo Go. Use a development or store build from EAS (below) to test push, calls and speech input.
 
 ## Build for the Play Store and App Store (EAS Build — no Mac needed)
 

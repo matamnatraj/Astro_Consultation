@@ -35,6 +35,15 @@ const en = {
 };
 
 const hi = {
+  "cp.title": "AI सह-पायलट",
+  "cp.sub": "केवल आप देख सकते हैं। उपयोग से पहले चार्ट से मिलान करें।",
+  "cp.show": "दिखाएँ",
+  "cp.dasha": "दशा",
+  "cp.yogas": "योग",
+  "cp.doshas": "दोष",
+  "cp.sadeSati": "साढ़े साती",
+  "cp.vargottama": "वर्गोत्तम",
+  "cp.refresh": "रीफ़्रेश",
   'tab.home': 'होम', 'tab.dashboard': 'डैशबोर्ड', 'tab.sessions': 'सत्र', 'tab.consultations': 'परामर्श', 'tab.slots': 'स्लॉट', 'tab.availability': 'उपलब्धता', 'tab.earnings': 'कमाई', 'tab.profile': 'प्रोफ़ाइल',
   'nav.consultation': 'परामर्श', 'nav.support': 'सहायता', 'nav.assistant': 'सहायक', 'nav.notifications': 'सूचनाएँ', 'login.tagline': 'परामर्श, उपलब्धता और कमाई प्रबंधित करें।',
   'common.cancel': 'रद्द करें', 'common.ok': 'ठीक है', 'common.decline': 'अस्वीकार करें', 'common.accept': 'स्वीकार करें', 'common.client': 'क्लाइंट', 'common.min': '{n} मिनट', 'common.upTo': 'अधिकतम {n} मिनट', 'common.new': '{n} नए',
@@ -65,6 +74,15 @@ const hi = {
 };
 
 const te = {
+  "cp.title": "AI కో-పైలట్",
+  "cp.sub": "మీకు మాత్రమే కనిపిస్తుంది. ఉపయోగించే ముందు చార్ట్‌తో సరిచూడండి.",
+  "cp.show": "చూపు",
+  "cp.dasha": "దశ",
+  "cp.yogas": "యోగాలు",
+  "cp.doshas": "దోషాలు",
+  "cp.sadeSati": "ఏలినాటి శని",
+  "cp.vargottama": "వర్గోత్తమం",
+  "cp.refresh": "రిఫ్రెష్",
   'tab.home': 'హోమ్', 'tab.dashboard': 'డాష్‌బోర్డ్', 'tab.sessions': 'సెషన్లు', 'tab.consultations': 'సంప్రదింపులు', 'tab.slots': 'స్లాట్లు', 'tab.availability': 'అందుబాటు', 'tab.earnings': 'ఆదాయం', 'tab.profile': 'ప్రొఫైల్',
   'nav.consultation': 'సంప్రదింపు', 'nav.support': 'సహాయం', 'nav.assistant': 'సహాయకుడు', 'nav.notifications': 'నోటిఫికేషన్లు', 'login.tagline': 'సంప్రదింపులు, అందుబాటు, ఆదాయం నిర్వహించండి.',
   'common.cancel': 'రద్దు', 'common.ok': 'సరే', 'common.decline': 'తిరస్కరించు', 'common.accept': 'అంగీకరించు', 'common.client': 'క్లయింట్', 'common.min': '{n} నిమి', 'common.upTo': 'గరిష్ఠం {n} నిమి', 'common.new': '{n} కొత్తవి',
@@ -95,6 +113,15 @@ const te = {
 };
 
 const ta = {
+  "cp.title": "AI துணை விமானி",
+  "cp.sub": "உங்களுக்கு மட்டுமே தெரியும். பயன்படுத்தும் முன் ஜாதகத்துடன் சரிபார்க்கவும்.",
+  "cp.show": "காட்டு",
+  "cp.dasha": "தசை",
+  "cp.yogas": "யோகங்கள்",
+  "cp.doshas": "தோஷங்கள்",
+  "cp.sadeSati": "ஏழரைச் சனி",
+  "cp.vargottama": "வர்கோத்தமம்",
+  "cp.refresh": "புதுப்பி",
   'tab.home': 'முகப்பு', 'tab.dashboard': 'டாஷ்போர்டு', 'tab.sessions': 'அமர்வுகள்', 'tab.consultations': 'ஆலோசனைகள்', 'tab.slots': 'நேரங்கள்', 'tab.availability': 'கிடைக்கும் நேரம்', 'tab.earnings': 'வருவாய்', 'tab.profile': 'சுயவிவரம்',
   'nav.consultation': 'ஆலோசனை', 'nav.support': 'உதவி', 'nav.assistant': 'உதவியாளர்', 'nav.notifications': 'அறிவிப்புகள்', 'login.tagline': 'ஆலோசனைகள், கிடைக்கும் நேரம், வருவாயை நிர்வகிக்கவும்.',
   'common.cancel': 'ரத்து', 'common.ok': 'சரி', 'common.decline': 'நிராகரி', 'common.accept': 'ஏற்கவும்', 'common.client': 'வாடிக்கையாளர்', 'common.min': '{n} நிமி', 'common.upTo': 'அதிகபட்சம் {n} நிமி', 'common.new': '{n} புதியவை',
@@ -125,6 +152,15 @@ const ta = {
 };
 
 const kn = {
+  "cp.title": "AI ಸಹ-ಪೈಲಟ್",
+  "cp.sub": "ನಿಮಗೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ. ಬಳಸುವ ಮೊದಲು ಚಾರ್ಟ್‌ನೊಂದಿಗೆ ಹೋಲಿಸಿ.",
+  "cp.show": "ತೋರಿಸಿ",
+  "cp.dasha": "ದಶೆ",
+  "cp.yogas": "ಯೋಗಗಳು",
+  "cp.doshas": "ದೋಷಗಳು",
+  "cp.sadeSati": "ಸಾಡೇಸಾತಿ",
+  "cp.vargottama": "ವರ್ಗೋತ್ತಮ",
+  "cp.refresh": "ರಿಫ್ರೆಶ್",
   'tab.home': 'ಮುಖಪುಟ', 'tab.dashboard': 'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್', 'tab.sessions': 'ಸೆಷನ್‌ಗಳು', 'tab.consultations': 'ಸಮಾಲೋಚನೆಗಳು', 'tab.slots': 'ಸ್ಲಾಟ್‌ಗಳು', 'tab.availability': 'ಲಭ್ಯತೆ', 'tab.earnings': 'ಗಳಿಕೆ', 'tab.profile': 'ಪ್ರೊಫೈಲ್',
   'nav.consultation': 'ಸಮಾಲೋಚನೆ', 'nav.support': 'ಸಹಾಯ', 'nav.assistant': 'ಸಹಾಯಕ', 'nav.notifications': 'ಅಧಿಸೂಚನೆಗಳು', 'login.tagline': 'ಸಮಾಲೋಚನೆಗಳು, ಲಭ್ಯತೆ ಮತ್ತು ಗಳಿಕೆ ನಿರ್ವಹಿಸಿ.',
   'common.cancel': 'ರದ್ದು', 'common.ok': 'ಸರಿ', 'common.decline': 'ನಿರಾಕರಿಸಿ', 'common.accept': 'ಸ್ವೀಕರಿಸಿ', 'common.client': 'ಗ್ರಾಹಕ', 'common.min': '{n} ನಿಮಿ', 'common.upTo': 'ಗರಿಷ್ಠ {n} ನಿಮಿ', 'common.new': '{n} ಹೊಸ',
@@ -155,6 +191,15 @@ const kn = {
 };
 
 const mr = {
+  "cp.title": "AI सह-पायलट",
+  "cp.sub": "फक्त तुम्हाला दिसते. वापरण्यापूर्वी चार्टशी पडताळून पहा.",
+  "cp.show": "दाखवा",
+  "cp.dasha": "दशा",
+  "cp.yogas": "योग",
+  "cp.doshas": "दोष",
+  "cp.sadeSati": "साडेसाती",
+  "cp.vargottama": "वर्गोत्तम",
+  "cp.refresh": "रीफ्रेश",
   'tab.home': 'होम', 'tab.dashboard': 'डॅशबोर्ड', 'tab.sessions': 'सत्रे', 'tab.consultations': 'सल्ले', 'tab.slots': 'स्लॉट', 'tab.availability': 'उपलब्धता', 'tab.earnings': 'कमाई', 'tab.profile': 'प्रोफाइल',
   'nav.consultation': 'सल्ला', 'nav.support': 'मदत', 'nav.assistant': 'सहाय्यक', 'nav.notifications': 'सूचना', 'login.tagline': 'सल्ले, उपलब्धता आणि कमाई व्यवस्थापित करा.',
   'common.cancel': 'रद्द करा', 'common.ok': 'ठीक', 'common.decline': 'नाकारा', 'common.accept': 'स्वीकारा', 'common.client': 'क्लायंट', 'common.min': '{n} मिनिटे', 'common.upTo': 'कमाल {n} मिनिटे', 'common.new': '{n} नवीन',
@@ -185,6 +230,15 @@ const mr = {
 };
 
 const bn = {
+  "cp.title": "AI কো-পাইলট",
+  "cp.sub": "শুধু আপনি দেখতে পাবেন। ব্যবহারের আগে চার্টের সাথে মিলিয়ে নিন।",
+  "cp.show": "দেখান",
+  "cp.dasha": "দশা",
+  "cp.yogas": "যোগ",
+  "cp.doshas": "দোষ",
+  "cp.sadeSati": "সাড়ে সাতি",
+  "cp.vargottama": "বর্গোত্তম",
+  "cp.refresh": "রিফ্রেশ",
   'tab.home': 'হোম', 'tab.dashboard': 'ড্যাশবোর্ড', 'tab.sessions': 'সেশন', 'tab.consultations': 'পরামর্শ', 'tab.slots': 'স্লট', 'tab.availability': 'উপলব্ধতা', 'tab.earnings': 'আয়', 'tab.profile': 'প্রোফাইল',
   'nav.consultation': 'পরামর্শ', 'nav.support': 'সাহায্য', 'nav.assistant': 'সহকারী', 'nav.notifications': 'বিজ্ঞপ্তি', 'login.tagline': 'পরামর্শ, উপলব্ধতা ও আয় পরিচালনা করুন।',
   'common.cancel': 'বাতিল', 'common.ok': 'ঠিক আছে', 'common.decline': 'প্রত্যাখ্যান', 'common.accept': 'গ্রহণ করুন', 'common.client': 'ক্লায়েন্ট', 'common.min': '{n} মিনিট', 'common.upTo': 'সর্বোচ্চ {n} মিনিট', 'common.new': '{n}টি নতুন',

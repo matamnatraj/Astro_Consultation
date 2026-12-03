@@ -5,7 +5,7 @@ import { rupees } from '../../lib/money.js';
 import { publishToUser } from '../../realtime/hub.js';
 import { postEntry } from '../wallet/service.js';
 import { ai } from '../../providers/ai/index.js';
-import { systemPrompt, toolsFor, isDistress, DISTRESS_REPLY, LANGUAGE_NAMES } from './prompt.js';
+import { systemPrompt, toolsFor, isDistress, DISTRESS_REPLY, LANGUAGE_NAMES, introNotice } from './prompt.js';
 
 const env = process.env;
 export const AI_FREE_QUESTIONS = Number(env.AI_FREE_QUESTIONS ?? 3);
@@ -84,8 +84,7 @@ export async function startSession({ user, clientId, birthProfileId, mode, minut
         description: `AI Astrologer ${mode} — ${minutes} min held at ${rupees(rate)}/min` });
     }
     await t.query(`INSERT INTO ai_messages (session_id, role, content) VALUES ($1,'notice',$2)`, [s.session_id,
-      free ? `You are chatting with the Astrovedas AI Astrologer, an AI system. ${await freeQuestionsLeft(t, clientId)} free question(s) left.`
-        : `You are chatting with the Astrovedas AI Astrologer, an AI system. Billed per started minute at ${rupees(AI_RATES[mode])}/min, up to ${minutes} min. Unused minutes go back to your wallet.`]);
+      introNotice(language, free ? { free: await freeQuestionsLeft(t, clientId) } : { rate: rupees(AI_RATES[mode]), minutes })]);
     return loadSession(t, s.session_id);
   });
 }
