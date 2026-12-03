@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
+import { KundliInsights } from '../../components/KundliInsights.js';
 import { useAuth, useAsync, Screen, Card, T, Button, Chips, Chip, Badge, ListItem, ChartView, Loading, ErrorBox, useToast, fmtDateTime, KV } from '@astro/mobile-core';
 
 export default function ChartScreen() {
@@ -36,6 +37,7 @@ export default function ChartScreen() {
           </Card>
         ) : null}
         <ChartView chart={chart} birthProfile={p} availability={chart?.status} onRegenerate={regenerate} regenerating={busy} />
+        <KundliInsights birthProfileId={birthProfileId} />
         <Card title="Generate a new version">
           <Chips>{[['vedic', 'Vedic (Lahiri)'], ['western', 'Western']].map(([v, l]) => <Chip key={v} label={l} active={system === v} onPress={() => setSystem(v)} />)}</Chips>
           <Button title="Generate" loading={busy} onPress={regenerate} />

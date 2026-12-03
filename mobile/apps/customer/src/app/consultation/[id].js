@@ -4,9 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons, MaterialCommunityIcons as MCI } from '@expo/vector-icons';
-import { useAuth, useAsync, useConsultation, ChartView, Sheet, Loading, ErrorBox, useToast, absoluteUrl, mmss, fmtTime, rupees } from '@astro/mobile-core';
+import { useAuth, useAsync, useConsultation, useTranslations, useRealtimeEvent, ChartView, Sheet, Loading, ErrorBox, useToast, absoluteUrl, mmss, fmtTime, rupees } from '@astro/mobile-core';
 import { astrovedas as c } from '../../lib/theme.js';
-import { useWallet, useAppConfig } from '../../lib/stores.js';
+import { useWallet, useAppConfig, callScreen } from '../../lib/stores.js';
 import { F, fontFor, Txt, AstroAvatar, GradientButton, ChipToggle } from '../../components/brand.js';
 import { BackButton } from '../../components/Header.js';
 import { useT } from '../../lib/i18n.js';
@@ -17,7 +17,7 @@ async function fileToBase64(uri) {
 }
 const kb = (n) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
-function Bubble({ m, mine, astroName, showAvatar }) {
+function Bubble({ m, mine, astroName, showAvatar, translation }) {
   if (m.kind === 'system') return <View style={{ alignSelf: 'center', backgroundColor: c.accentSoft, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '90%' }}><Txt size={12} color={c.text2} style={{ textAlign: 'center' }}>{m.content}</Txt></View>;
   const file = m.kind === 'file' && m.attachment;
   return (
@@ -31,7 +31,12 @@ function Bubble({ m, mine, astroName, showAvatar }) {
               <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}><Ionicons name={file.mimeType === 'application/pdf' ? 'document-text-outline' : 'image-outline'} size={22} color={mine ? '#fff' : c.primary} /></View>
               <View style={{ flexShrink: 1 }}><Txt w="s" size={15} color={mine ? '#fff' : c.text} numberOfLines={1}>{file.fileName}</Txt><Txt size={12} color={mine ? 'rgba(255,255,255,0.85)' : c.text2}>{kb(file.sizeBytes)}</Txt></View>
             </>
-          ) : <Txt size={15.5} color={mine ? '#fff' : c.text} style={{ lineHeight: 23 }}>{m.content}</Txt>}
+          ) : (
+            <View style={{ flexShrink: 1 }}>
+              <Txt size={15.5} color={mine ? '#fff' : c.text} style={{ lineHeight: 23 }}>{m.content}</Txt>
+              {translation ? <Txt size={13.5} color={c.text2} style={{ marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderColor: c.border, borderStyle: 'dashed' }}>文A {translation}</Txt> : null}
+            </View>
+          )}
         </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4, marginHorizontal: 4 }}>
           {m.failed ? <Txt size={11.5} color={c.bad}>Failed — tap to retry</Txt> : <Txt size={11.5} color={c.muted}>{m.pending ? 'Sending…' : fmtTime(m.createdAt)}</Txt>}
@@ -59,6 +64,10 @@ export default function ChatRoom() {
   const t = useT();
   const listRef = useRef();
   const lastTyping = useRef(0);
+  const [translate, setTranslate] = useState(false);
+  const translationOf = useTranslations(id, s.messages, s.myUserId, translate);
+  // The astrologer is calling: open the call screen ready to answer.
+  useRealtimeEvent((ev) => { if (ev.type === 'call' && ev.consultationId === id && ev.signal?.kind === 'ring' && !callScreen.open) router.push(`/call/${id}?incoming=1`); });
   const chart = useAsync(() => api.get(`/consultations/${id}/client-chart`), [id], { refocus: false });
   const review = useAsync(() => api.get(`/bookings`).then((bs) => bs.find((b) => b.consultation?.consultationId === id)), [id, k?.status]);
   useEffect(() => { s.markRead(); }, [s.messages.length]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -68,7 +77,7 @@ export default function ChatRoom() {
   if (!k) return <Loading />;
   const live = k.status === 'in_progress';
   const ended = ['completed', 'cancelled', 'rejected', 'expired', 'failed'].includes(k.status);
-  const callEnabled = cfg.enabledModes.includes('voice');
+  const callEnabled = cfg.enabledModes.includes('voice') && k.mode === 'voice';
 
   const send = () => { const t = text.trim(); if (!t || !live) return; s.send(t); setText(''); };
   const attach = async () => {
@@ -105,7 +114,7 @@ export default function ChatRoom() {
           <Txt w="s" size={16.5} numberOfLines={1}>{k.astrologer.name}</Txt>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: astroOnline ? c.ok : c.muted }} /><Txt size={13} color={astroOnline ? c.ok : c.muted}>{s.typing ? t('chat.typing') : astroOnline ? t('common.online') : t('common.offline')}</Txt></View>
         </View>
-        <Pressable onPress={() => (callEnabled ? router.push(`/call/${id}`) : show('Audio calls are coming soon.', 'info'))} hitSlop={10} accessibilityRole="button" accessibilityLabel="Call" style={{ padding: 8, opacity: callEnabled ? 1 : 0.5 }}><Ionicons name="call-outline" size={23} color={c.primary} /></Pressable>
+        <Pressable onPress={() => (callEnabled ? router.push(`/call/${id}`) : show(t('call.chatOnly'), 'info'))} hitSlop={10} accessibilityRole="button" accessibilityLabel="Call" style={{ padding: 8, opacity: callEnabled ? 1 : 0.5 }}><Ionicons name="call-outline" size={23} color={c.primary} /></Pressable>
         <Pressable onPress={() => setMenu(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="More options" style={{ padding: 8 }}><Ionicons name="ellipsis-vertical" size={22} color={c.text} /></Pressable>
       </View>
 
@@ -117,7 +126,7 @@ export default function ChatRoom() {
           renderItem={({ item, index }) => {
             const mine = item.senderUserId === s.myUserId;
             const prev = items[index - 1];
-            return <Bubble m={item} mine={mine} astroName={k.astrologer.name} showAvatar={!mine && (!prev || prev.senderUserId !== item.senderUserId)} />;
+            return <Bubble m={item} mine={mine} astroName={k.astrologer.name} showAvatar={!mine && (!prev || prev.senderUserId !== item.senderUserId)} translation={!mine ? translationOf(item.messageId) : null} />;
           }}
           ListFooterComponent={(
             <>
@@ -170,6 +179,7 @@ export default function ChatRoom() {
       <Sheet visible={menu} onClose={() => setMenu(false)} title="Consultation">
         {[
           ['dharmachakra', t('chat.viewKundli'), () => { setMenu(false); setChartOpen(true); }, true],
+          ['translate', `${translate ? '✓ ' : ''}${t('core.translate')}`, () => { setMenu(false); if (!translate) show(t('core.translateOn')); setTranslate(!translate); }, true],
           ['timer-plus-outline', t('chat.extend'), () => { setMenu(false); setExtendOpen(true); }, live && k.paymentMethod === 'wallet'],
           ['receipt', t('chat.receipt'), () => { setMenu(false); router.push(`/booking/${k.bookingId}`); }, true],
           ['lifebuoy', t('chat.report'), () => { setMenu(false); router.push('/support'); }, true],

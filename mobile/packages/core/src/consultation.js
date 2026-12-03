@@ -5,6 +5,7 @@ import { useRealtimeClient, useRealtimeEvent, useRealtimeStatus } from './realti
 import { useTheme } from './theme.js';
 import { mmss, fmtTime, rupees } from './format.js';
 import { T, Badge, Button } from './ui.js';
+import { useI18n } from './i18n.js';
 
 /**
  * Single source of truth for a live consultation (state, messages, timer, connection).
@@ -112,9 +113,33 @@ export function SessionTimer({ session }) {
 }
 
 /** Chat pane. Keep it mounted while hidden (pass visible=false) so state and the connection persist. */
-export function ChatPane({ session, visible = true, placeholder = 'Type a message…', disabledReason }) {
+/**
+ * Live translation of the other side's messages into the viewer's app language.
+ * Cached on the server (per message and language) and in memory here.
+ */
+export function useTranslations(consultationId, messages, myUserId, enabled) {
+  const { api } = useAuth();
+  const { lang } = useI18n();
+  const [map, setMap] = useState({});
+  const asked = useRef(new Set());
+  useEffect(() => {
+    if (!enabled || !consultationId) return;
+    const todo = messages.filter((m) => m.kind === 'text' && m.senderUserId && m.senderUserId !== myUserId && !asked.current.has(`${m.messageId}:${lang}`));
+    (async () => {
+      for (const m of todo) {
+        const key = `${m.messageId}:${lang}`;
+        asked.current.add(key);
+        try { const r = await api.post(`/consultations/${consultationId}/messages/${m.messageId}/translate`, { to: lang }); setMap((x) => ({ ...x, [key]: r.text })); } catch { asked.current.delete(key); }
+      }
+    })();
+  }, [enabled, messages, myUserId, lang, api, consultationId]);
+  return enabled ? (id) => map[`${id}:${lang}`] : () => null;
+}
+
+export function ChatPane({ session, visible = true, placeholder = 'Type a message…', disabledReason, translate = false }) {
   const c = useTheme();
   const { consultation: k, messages, pending, typing, send, retry, notifyTyping, markRead, myUserId, connection } = session;
+  const translationOf = useTranslations(k?.consultationId, messages, myUserId, translate);
   const [text, setText] = useState('');
   const listRef = useRef();
   const lastTyping = useRef(0);
@@ -139,6 +164,7 @@ export function ChatPane({ session, visible = true, placeholder = 'Type a messag
             <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%', alignItems: mine ? 'flex-end' : 'flex-start' }}>
               <View style={{ backgroundColor: mine ? c.primary : c.surface, borderRadius: 18, borderBottomRightRadius: mine ? 4 : 18, borderBottomLeftRadius: mine ? 18 : 4, paddingHorizontal: 13, paddingVertical: 9, opacity: m.pending ? 0.6 : 1, borderWidth: mine ? 0 : 1, borderColor: c.border }}>
                 <T color={mine ? c.onPrimary : c.text}>{m.content}</T>
+                {translationOf(m.messageId) ? <T small color={c.text2} style={{ marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderColor: c.border, borderStyle: 'dashed' }}>文A {translationOf(m.messageId)}</T> : null}
               </View>
               {m.failed ? <Pressable onPress={() => retry(m)} hitSlop={8}><T tiny color={c.bad}>Failed — tap to retry</T></Pressable>
                 : <T tiny muted>{m.pending ? 'Sending…' : fmtTime(m.createdAt)}{mine && !m.pending ? (m.readAt ? '  ✓✓' : '  ✓') : ''}</T>}

@@ -27,6 +27,8 @@ function Gate() {
         <Stack.Screen name="filters" options={{ title: t('filters.title'), presentation: 'modal' }} />
         <Stack.Screen name="consultation/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="call/[id]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="ai" options={{ headerShown: false }} />
+        <Stack.Screen name="panchang" options={{ title: t('pan.title') }} />
         <Stack.Screen name="rate/[id]" options={{ title: t('chat.rate') }} />
         <Stack.Screen name="booking/[id]" options={{ title: 'Booking' }} />
         <Stack.Screen name="sessions" options={{ title: t('profile.consultations') }} />

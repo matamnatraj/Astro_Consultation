@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useAuth, useAsync, useRealtimeEvent, useUnreadNotifications, useToast, fmtDate } from '@astro/mobile-core';
@@ -62,6 +63,17 @@ export default function Home() {
         </View>
 
         <SearchRow value="" onChangeText={() => {}} onFocus={() => router.push('/astrologers?focus=1')} onFilter={() => router.push('/filters')} />
+
+        <Pressable onPress={() => router.push('/ai')} accessibilityRole="button" accessibilityLabel={t('ai.homeTitle')}>
+          <LinearGradient colors={['#2A170C', '#5A3418']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 22, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <LinearGradient colors={[c.primary, c.gold]} style={{ width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }}><MCI name="robot-happy-outline" size={28} color="#fff" /></LinearGradient>
+            <View style={{ flex: 1 }}>
+              <Txt w="s" size={16} color={c.gold}>{t('ai.homeTitle')}</Txt>
+              <Txt size={12.5} color="rgba(255,255,255,0.85)">{t('ai.homeBody', { n: cfg.ai?.freeQuestions ?? 3 })}</Txt>
+            </View>
+            <View style={{ backgroundColor: c.primary, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 7 }}><Txt w="s" size={13} color="#fff">{t('ai.homeCta')}</Txt></View>
+          </LinearGradient>
+        </Pressable>
 
         <PromoCarousel slides={slides} />
 

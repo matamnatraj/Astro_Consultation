@@ -12,7 +12,9 @@
       "buildNumber": "1",
       "supportsTablet": true,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSMicrophoneUsageDescription": "Used for voice consultations and asking the AI Astrologer by voice.",
+        "NSSpeechRecognitionUsageDescription": "Turns your spoken questions to the AI Astrologer into text."
       }
     },
     "android": {
@@ -25,7 +27,9 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "permissions": [
-        "android.permission.POST_NOTIFICATIONS"
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
       ]
     },
     "web": {
@@ -48,6 +52,19 @@
           "imageWidth": 180,
           "resizeMode": "contain",
           "backgroundColor": "#FDF5EC"
+        }
+      ],
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "microphonePermission": "Allow $(PRODUCT_NAME) to use the microphone for voice consultations."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow $(PRODUCT_NAME) to hear your questions to the AI Astrologer.",
+          "speechRecognitionPermission": "Allow $(PRODUCT_NAME) to turn your speech into text."
         }
       ]
     ],

@@ -115,7 +115,7 @@ async function mockConverse({ messages, executeTool, onText, voice }) {
   const dasha = await call('get_current_dasha');
   const topic = TOPICS.find(([, re]) => re.test(q));
   const parts = [];
-  parts.push(`Looking at your chart: your Moon is in ${chart.summary.moonSign} (${chart.summary.janmaNakshatra})${chart.lagnaReliable ? ` and your Lagna is ${chart.summary.lagna}` : ''}.`);
+  parts.push(`Looking at your chart: your Moon is in ${chart.summary.moonSign}, in ${chart.summary.janmaNakshatra} nakshatra${chart.lagnaReliable ? ` and your Lagna is ${chart.summary.lagna}` : ''}.`);
   if (dasha?.mahadasha) parts.push(`You are running ${dasha.mahadasha.lord} mahadasha with ${dasha.antardasha.lord} antardasha until ${dasha.antardasha.end.slice(0, 10)}.`);
   if (topic) {
     const [name, , house] = topic;

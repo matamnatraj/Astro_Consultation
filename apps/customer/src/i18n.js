@@ -27,7 +27,7 @@ const en = {
   "ai.modeVoice": "Voice",
   "ai.noMic": "Voice input needs Chrome, Edge or Safari. You can still type and listen to answers.",
   "ai.replyIn": "Answer language",
-  "ai.freeLeft": "{n} free questions left",
+  "ai.freeLeft": "Free questions left: {n}",
   "ai.freeNote": "Try the AI Astrologer before paying.",
   "ai.askFree": "Ask a free question",
   "ai.paidSession": "Paid session",

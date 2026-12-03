@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons as MCI } from '@expo/vector-icons';
 import { useAuth, useAsync, Loading, ErrorBox, Sheet, T, rupees, fmtTime } from '@astro/mobile-core';
 import { astrovedas as c } from '../../lib/theme.js';
-import { useWallet, useAppConfig } from '../../lib/stores.js';
+import { useWallet, useAppConfig, takeHandoffTopic } from '../../lib/stores.js';
 import { Txt, AstroAvatar, GradientButton, ChipToggle } from '../../components/brand.js';
 import { BackButton } from '../../components/Header.js';
 import { useT } from '../../lib/i18n.js';
@@ -50,6 +50,7 @@ export default function ConsultSetup() {
   const [policyOpen, setPolicyOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
+  const handoffTopic = useRef(takeHandoffTopic());
   const idempotencyKey = useMemo(() => `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`, []);
   const quote = useAsync(() => api.get(`/bookings/quote?astrologerId=${astrologerId}&mode=${mode}&durationMinutes=${duration}&paymentMethod=wallet`), [astrologerId, mode, duration], { refocus: true });
 
@@ -74,7 +75,7 @@ export default function ConsultSetup() {
     try {
       const b = await api.post('/bookings', {
         astrologerId, birthProfileId: bp, mode, bookingType: type === 'now' ? 'instant' : 'scheduled', slotId: type === 'scheduled' ? slotId : undefined,
-        durationMinutes: duration, acceptedCancellationPolicyVersion: q.cancellationPolicy.version, idempotencyKey, paymentMethod: 'wallet',
+        durationMinutes: duration, topic: handoffTopic.current || undefined, acceptedCancellationPolicyVersion: q.cancellationPolicy.version, idempotencyKey, paymentMethod: 'wallet',
       });
       refreshWallet();
       const detail = await api.get(`/bookings/${b.bookingId}`);

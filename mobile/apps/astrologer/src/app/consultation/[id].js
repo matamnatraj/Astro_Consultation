@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import {
-  useAuth, useConsultation, ChatPane, SessionTimer, ChartView, Tabs, Button, Badge, Card, Row, T, Notice, KV, Sheet, Field,
+  useAuth, useConsultation, useVoiceCall, CallBar, ChatPane, SessionTimer, ChartView, Tabs, Button, Badge, Card, Row, T, Notice, KV, Sheet, Field,
   Loading, ErrorBox, Screen, useToast, fmtDateTime, fmtTime, rupees, titleCase, useTheme, useT,
 } from '@astro/mobile-core';
 
@@ -21,6 +21,8 @@ export default function Workspace() {
   const t = useT();
   const session = useConsultation(id);
   const k = session.consultation;
+  const call = useVoiceCall(id, { enabled: k?.mode === 'voice' });
+  const [translate, setTranslate] = useState(false);
   const [view, setView] = useState('chat');
   const [chartState, setChartState] = useState({ loading: true });
   const [summary, setSummary] = useState(null);
@@ -68,7 +70,10 @@ export default function Workspace() {
       <View style={{ padding: 10, gap: 8, backgroundColor: c.surface, borderBottomWidth: 1, borderColor: c.border }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <SessionTimer session={session} />
-          <Button size="sm" variant="ghost" title={t('ws.notes')} disabled={!canAccessChart} onPress={() => setNotesOpen(true)} />
+          <Row gap={6}>
+            <Button size="sm" variant={translate ? 'primary' : 'ghost'} title="文A" accessibilityLabel={t('core.translate')} onPress={() => { setTranslate(!translate); if (!translate) show(t('core.translateOn')); }} />
+            <Button size="sm" variant="ghost" title={t('ws.notes')} disabled={!canAccessChart} onPress={() => setNotesOpen(true)} />
+          </Row>
         </Row>
         <T tiny muted>{t(`type.${k.bookingType}`)} · {rupees(k.ratePaise)}/min · {t('common.upTo', { n: k.durationMinutes })}{k.scheduledAt ? ` · ${fmtDateTime(k.scheduledAt)}` : ''}</T>
         {k.status === 'requested' ? (
@@ -81,10 +86,11 @@ export default function Workspace() {
         {k.status === 'ready' ? <Button title={t('ws.start')} loading={busy === 'start'} onPress={() => action('start')} /> : null}
         {k.status === 'in_progress' ? <Button variant="danger" title={t('ws.end')} loading={busy === 'end'} onPress={() => confirm(t('ws.endQ'), t('ws.billed', { n: session.timer?.billedMinutes || 1 }), () => action('end'))} /> : null}
       </View>
+      {k.mode === 'voice' && !['completed', 'rejected', 'cancelled', 'expired'].includes(k.status) ? <CallBar call={call} live={k.status === 'in_progress'} peerName={k.client.name || t('common.client')} /> : null}
       <Tabs value={view} onChange={setView} tabs={[{ value: 'chat', label: `${t('ws.chat')}${view !== 'chat' && session.unread ? ` • ${t('common.new', { n: session.unread })}` : ''}` }, { value: 'chart', label: t('ws.birthChart') }]} />
       {view === 'chat' && k.status === 'ready' ? <View style={{ padding: 10 }}><Notice tone="info">{t('ws.ready')}</Notice></View> : null}
 
-      <ChatPane session={session} visible={view === 'chat'} placeholder={t('ws.reply')} disabledReason={k.status === 'ready' ? t('ws.startToChat') : k.status === 'completed' ? t('ws.ended') : undefined} />
+      <ChatPane session={session} translate={translate} visible={view === 'chat'} placeholder={t('ws.reply')} disabledReason={k.status === 'ready' ? t('ws.startToChat') : k.status === 'completed' ? t('ws.ended') : undefined} />
       <ScrollView style={{ flex: 1, display: view === 'chart' ? 'flex' : 'none' }} contentContainerStyle={{ padding: 14, gap: 12 }}>
         {!canAccessChart ? <Notice tone="info">{t('ws.chartAfterAccept')}</Notice>
           : chartState.loading && !chartState.data ? <Loading label={t('ws.loadingChart')} />
@@ -105,6 +111,7 @@ export default function Workspace() {
                       ) : null}
                     </Card>
                   ) : null}
+                  {k.status !== 'requested' ? <CopilotCard id={id} /> : null}
                   <ChartView chart={chartState.data.chart} birthProfile={bp} availability={chartState.data.availability} onRegenerate={chartState.data.canGenerate ? generate : undefined} regenerating={generating} />
                   <T tiny muted>{t('ws.logged')}</T>
                 </>
@@ -130,5 +137,31 @@ function NotesSheet({ id, onClose }) {
       <ErrorBox error={err} />
       {notes?.map((n) => <Card key={n.note_id}><T small>{n.body}</T><T tiny muted>{fmtDateTime(n.created_at)}</T></Card>)}
     </Sheet>
+  );
+}
+
+/** AI co-pilot: computed chart highlights and suggested talking points, visible only to the astrologer. */
+function CopilotCard({ id }) {
+  const { api } = useAuth();
+  const t = useT();
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const load = async (refresh) => {
+    setLoading(true); setErr(null);
+    try { setData(await api.get(`/consultations/${id}/copilot${refresh ? '?refresh=1' : ''}`)); } catch (e) { setErr(e); } finally { setLoading(false); }
+  };
+  return (
+    <Card title={`✦ ${t('cp.title')}`} right={<Button size="sm" variant="ghost" title={data ? t('cp.refresh') : t('cp.show')} loading={loading} onPress={() => load(Boolean(data))} />}>
+      <T tiny muted>{t('cp.sub')}</T>
+      <ErrorBox error={err} />
+      {data ? (
+        <>
+          <KV rows={[[t('cp.dasha'), data.facts.dasha || '—'], [t('cp.yogas'), data.facts.yogas.join(', ') || '—'], [t('cp.doshas'), data.facts.doshas.join(', ') || '—'], [t('cp.sadeSati'), data.facts.sadeSati], [t('cp.vargottama'), data.facts.vargottama.join(', ') || '—']]} />
+          <T small>{data.talkingPoints}</T>
+          <T tiny muted>{data.note}</T>
+        </>
+      ) : null}
+    </Card>
   );
 }

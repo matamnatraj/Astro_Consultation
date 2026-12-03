@@ -28,6 +28,11 @@ export default function Kundli() {
           <View style={{ flex: 1 }}><Txt w="s" size={15} color="#fff">{t('kundli.transits')}</Txt><Txt size={12.5} color="rgba(255,255,255,0.8)">{t('kundli.transitsSub')}</Txt></View>
           <Ionicons name="chevron-forward" size={20} color={c.gold} />
         </Pressable>
+        <Pressable onPress={() => router.push('/panchang')} style={{ backgroundColor: c.surface, borderRadius: 20, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: c.border }} accessibilityRole="button" accessibilityLabel={t('pan.title')}>
+          <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}><MCI name="white-balance-sunny" size={24} color={c.primary} /></View>
+          <View style={{ flex: 1 }}><Txt w="s" size={15}>{t('pan.title')}</Txt><Txt size={12.5} color={c.text2}>{t('pan.subtitle')}</Txt></View>
+          <Ionicons name="chevron-forward" size={20} color={c.primary} />
+        </Pressable>
         {(list.data || []).map((b, i) => (
           <View key={b.birthProfileId} style={{ backgroundColor: c.surface, borderRadius: 20, padding: 16, flexDirection: 'row', gap: 14, alignItems: 'center', ...c.shadow }}>
             <Pressable onPress={() => router.push(`/chart/${b.birthProfileId}`)} accessibilityRole="button" accessibilityLabel={`${b.fullName} kundli`} style={{ flex: 1, flexDirection: 'row', gap: 14, alignItems: 'center' }}>

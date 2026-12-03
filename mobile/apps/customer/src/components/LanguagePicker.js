@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { astrovedas as c } from '../lib/theme.js';
-import { LANGS, useI18n } from '../lib/i18n.js';
+import { useI18n } from '../lib/i18n.js';
 import { Txt, GradientButton } from './brand.js';
 
 /** Bottom sheet with a two-column grid of languages and an APPLY button. */
 export function LanguagePicker({ visible, onClose }) {
-  const { lang, setLang, t } = useI18n();
+  const { lang, setLang, t, langs } = useI18n();
   const [pick, setPick] = useState(lang);
   useEffect(() => { if (visible) setPick(lang); }, [visible, lang]);
   const apply = async () => { await setLang(pick); onClose?.(); };
@@ -21,7 +21,7 @@ export function LanguagePicker({ visible, onClose }) {
           <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close language picker"><Ionicons name="close" size={24} color={c.text2} /></Pressable>
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          {LANGS.map((l) => {
+          {langs.map((l) => {
             const active = pick === l.code;
             return (
               <Pressable key={l.code} onPress={() => setPick(l.code)} accessibilityRole="radio" accessibilityState={{ checked: active }} accessibilityLabel={l.label}
@@ -42,9 +42,9 @@ export function LanguagePicker({ visible, onClose }) {
 
 /** Small header button showing the current language; opens the picker. */
 export function LanguageButton({ style }) {
-  const { lang } = useI18n();
+  const { lang, langs } = useI18n();
   const [open, setOpen] = useState(false);
-  const cur = LANGS.find((l) => l.code === lang);
+  const cur = langs.find((l) => l.code === lang);
   return (
     <>
       <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`App language: ${cur?.label}`} hitSlop={6}

@@ -19,6 +19,7 @@ const en = {
   'av.length': 'Slot length', 'av.addSlots': 'Add slots {from}–{to}', 'av.added': '{n} slots added', 'av.remove': 'Remove',
   'earn.intro': 'Every consultation creates a ledger entry. Earnings become eligible for payout after the hold period.', 'earn.gross': 'Gross earned', 'earn.count': '{n} consultations', 'earn.commission': 'Commission',
   'earn.onHold': 'On hold', 'earn.eligible': 'Eligible', 'earn.paid': 'Paid out', 'earn.payouts': 'Payouts', 'earn.noPayouts': 'No payouts yet.', 'earn.entries': '{n} entries', 'earn.ledger': 'Ledger', 'earn.none': 'No earnings yet', 'earn.adjustment': 'Adjustment',
+  'cp.title': 'AI co-pilot', 'cp.sub': 'Only you can see this. Verify against the chart before using.', 'cp.show': 'Show', 'cp.dasha': 'Dasha', 'cp.yogas': 'Yogas', 'cp.doshas': 'Doshas', 'cp.sadeSati': 'Sade Sati', 'cp.vargottama': 'Vargottama', 'cp.refresh': 'Refresh',
   'ws.birthChart': 'Birth Chart', 'ws.notes': 'Notes', 'ws.start': 'Start session', 'ws.end': 'End session', 'ws.endQ': 'End this session?', 'ws.billed': 'The client will be billed {n} minute(s).', 'ws.declineQ': 'Decline?',
   'ws.acceptedStarts': 'Accepted · starts {time}', 'ws.chat': 'Chat', 'ws.ready': 'The client has been notified. Review the chart, then start the session — billing begins when you start.',
   'ws.reply': 'Reply to your client…', 'ws.startToChat': 'Start the session to begin chatting', 'ws.ended': 'This consultation has ended', 'ws.chartAfterAccept': "The client's birth chart becomes available once you accept this consultation.",

@@ -1,6 +1,14 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useAuth, useRealtimeEvent } from '@astro/mobile-core';
 
+// ── Hand-off from the AI Astrologer: its summary becomes the topic of the next booking ──
+let handoffTopic = '';
+export const setHandoffTopic = (v) => { handoffTopic = String(v || '').slice(0, 300); };
+export const takeHandoffTopic = () => { const v = handoffTopic; handoffTopic = ''; return v; };
+
+// Whether the call screen is showing (so an incoming ring doesn't open a second one).
+export const callScreen = { open: false };
+
 // ── Astrologer search filters (shared by the list and the Filters screen) ──
 export const EMPTY_FILTERS = { languages: [], experience: null, priceMin: 10, priceMax: 50, specialties: [], mode: 'all', online: false, sort: 'popular', q: '' };
 let filters = { ...EMPTY_FILTERS };
