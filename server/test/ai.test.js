@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { panchang, sadeSati, navamsaSignIndex } from '../src/providers/astrology/vedicExtras.js';
 import { chartForProfile, profileInsights } from '../src/modules/charts/compute.js';
-import { isDistress, systemPrompt, toolsFor } from '../src/modules/ai/prompt.js';
+import { isDistress, systemPrompt, toolsFor, introNotice } from '../src/modules/ai/prompt.js';
 import { ai } from '../src/providers/ai/index.js';
 
 const BP = { full_name: 'Test Person', birth_date: '1990-08-15', birth_time: '10:30:00', time_accuracy: 'exact', place_name: 'Delhi', latitude: 28.6139, longitude: 77.209, tz_name: 'Asia/Kolkata' };
@@ -59,4 +59,17 @@ test('demo provider answers from the chart tools', { skip: ai.provider !== 'demo
   assert.ok(out.toolTrace.some((t) => t.name === 'get_birth_chart'));
   assert.match(out.text, /10th house/);
   assert.equal(streamed.trim(), out.text.trim());
+});
+
+test('AI Plus notice states plan minutes in the session language', () => {
+  assert.match(introNotice('en', { plan: 10, left: 45 }), /up to 10 min from your plan \(45 min left/);
+  assert.match(introNotice('hi', { plan: 10, left: 45 }), /10 मिनट/);
+  assert.match(introNotice('xx', { free: 2 }), /2 free question/);
+});
+
+test('demo daily reading uses transits, dasha and Panchang', { skip: ai.provider !== 'demo' }, async () => {
+  const { execute, tools } = toolsFor(BP);
+  const out = await ai.converse({ system: 'x', daily: true, messages: [{ role: 'user', content: 'Today' }], tools, executeTool: execute });
+  for (const n of ['get_transits', 'get_current_dasha', 'get_panchang']) assert.ok(out.toolTrace.some((t) => t.name === n), n);
+  assert.match(out.text, /tithi/);
 });

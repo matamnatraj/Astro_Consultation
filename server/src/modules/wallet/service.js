@@ -29,16 +29,16 @@ export async function balanceOf(t, userId) {
  * Append a wallet ledger entry. Serialises per user (row lock on the account) so concurrent
  * holds can never overdraw. Must run inside a transaction.
  */
-export async function postEntry(t, { userId, type, amountPaise, description, bookingId = null, paymentTransactionId = null, createdBy = null, aiSessionId = null }) {
+export async function postEntry(t, { userId, type, amountPaise, description, bookingId = null, paymentTransactionId = null, createdBy = null, aiSessionId = null, subscriptionId = null }) {
   if (!amountPaise) return null;
   await t.query('SELECT 1 FROM user_accounts WHERE user_id = $1 FOR UPDATE', [userId]);
   const balance = await balanceOf(t, userId);
   const after = balance + amountPaise;
   if (after < 0) throw conflict(`Insufficient wallet balance. You need ${rupees(-amountPaise)} but have ${rupees(balance)}.`, { code: 'insufficient_balance', balancePaise: balance, requiredPaise: -amountPaise });
   return t.one(
-    `INSERT INTO wallet_transactions (user_id, type, amount_paise, balance_after_paise, booking_id, payment_transaction_id, description, created_by, ai_session_id)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
-    [userId, type, amountPaise, after, bookingId, paymentTransactionId, description, createdBy, aiSessionId],
+    `INSERT INTO wallet_transactions (user_id, type, amount_paise, balance_after_paise, booking_id, payment_transaction_id, description, created_by, ai_session_id, subscription_id)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+    [userId, type, amountPaise, after, bookingId, paymentTransactionId, description, createdBy, aiSessionId, subscriptionId],
   );
 }
 

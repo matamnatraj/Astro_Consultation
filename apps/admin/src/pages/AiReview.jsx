@@ -22,6 +22,8 @@ export function AiReview() {
           <Stat label={t('ai.k.toReview')} value={k.to_review} tone={k.to_review ? 'warn' : undefined} />
           <Stat label={t('ai.k.reported')} value={k.reported_answers} />
           <Stat label={t('ai.k.revenue')} value={rupees(k.revenue_30d)} />
+          <Stat label={t('ai.k.subscribers')} value={k.plan_subscribers} />
+          <Stat label={t('ai.k.planRevenue')} value={rupees(k.plan_revenue_30d)} />
         </div>
       )}
       <div className="chips">{FILTERS.map((f) => <button key={f} type="button" className={`chip ${filter === f ? 'active' : ''}`} onClick={() => setFilter(f)}>{t(`ai.f.${f}`)}</button>)}</div>

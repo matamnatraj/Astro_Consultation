@@ -48,10 +48,10 @@ export default function AiAstrologer() {
     setBusy('consent');
     try { await api.post('/ai/consent'); await status.reload(); } catch (e) { setErr(e); } finally { setBusy(null); }
   };
-  const start = async (free) => {
-    setBusy(free ? 'free' : 'paid'); setErr(null);
+  const start = async (free, usePlan = false) => {
+    setBusy(usePlan ? 'plan' : free ? 'free' : 'paid'); setErr(null);
     try {
-      const s = await api.post('/ai/sessions', { ...setup, free });
+      const s = await api.post('/ai/sessions', { ...setup, free, usePlan });
       setSession(s); refreshWallet(); status.reload();
     } catch (e) {
       if (e.details?.code === 'insufficient_balance') navigate(`/wallet?add=${Math.ceil((e.details.requiredPaise - e.details.balancePaise) / 100)}&back=/ai`);
@@ -104,6 +104,8 @@ export default function AiAstrologer() {
             <select value={setup.language} onChange={(e) => setSetup({ ...setup, language: e.target.value })}>
               {LANGS.map((l) => <option key={l.code} value={l.code}>{l.native} · {l.label}</option>)}
             </select></label>
+          <PlanCard st={st} balance={balance} birthProfileId={setup.birthProfileId} language={setup.language}
+            onStart={() => start(false, true)} starting={busy === 'plan'} onChange={() => { status.reload(); refreshWallet(); }} show={show} />
           {st.freeQuestionsLeft > 0 && (
             <div className="av-ai-free">
               <div><strong>{t('ai.freeLeft', { n: st.freeQuestionsLeft })}</strong><div className="small muted">{t('ai.freeNote')}</div></div>
@@ -126,12 +128,92 @@ export default function AiAstrologer() {
             <button key={h.id} type="button" className="list-item link" style={{ width: '100%', textAlign: 'left', color: 'inherit' }} onClick={() => api.get(`/ai/sessions/${h.id}`).then(setSession)}>
               <Icon name={h.mode === 'voice' ? 'phone' : 'chat'} size={18} />
               <div className="grow"><div className="small"><strong>{h.personName}</strong> · {t('ai.questions', { n: h.questions })}</div><div className="tiny muted">{new Date(h.startedAt).toLocaleString()}</div></div>
-              <span className="small">{h.isFree ? t('ai.free') : rupees(h.chargedPaise || 0)}</span>
+              <span className="small">{h.onPlan ? t('plan.usedMin', { n: h.planMinutesUsed ?? 0 }) : h.isFree ? t('ai.free') : rupees(h.chargedPaise || 0)}</span>
             </button>
           ))}
         </div></div>
       )}
       {toast}
+    </div>
+  );
+}
+
+const fmtDate = (d) => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** AI Plus: subscribe from the wallet, see minutes left, manage renewal, start a session on plan minutes, today's reading. */
+function PlanCard({ st, balance, birthProfileId, language, onStart, starting, onChange, show }) {
+  const { api } = useAuth();
+  const t = useT();
+  const navigate = useNavigate();
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(null);
+  const [daily, setDaily] = useState(null);
+  const plan = st.plan;
+  const offer = st.planOffer;
+
+  useEffect(() => {
+    if (!plan || !birthProfileId) { setDaily(null); return undefined; }
+    let live = true;
+    setDaily({ loading: true });
+    api.get(`/ai/plan/daily?birthProfileId=${birthProfileId}&language=${language}`).then((d) => live && setDaily(d)).catch((e) => live && setDaily({ error: e }));
+    return () => { live = false; };
+  }, [plan?.id, birthProfileId, language]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const subscribe = async () => {
+    if (balance !== null && balance < offer.pricePaise) { navigate(`/wallet?add=${Math.ceil((offer.pricePaise - balance) / 100)}&back=/ai`); return; }
+    setBusy('sub');
+    try { await api.post('/ai/plan'); setConfirm(false); show(t('plan.subscribed')); onChange(); }
+    catch (e) {
+      if (e.details?.code === 'insufficient_balance') navigate(`/wallet?add=${Math.ceil((e.details.requiredPaise - e.details.balancePaise) / 100)}&back=/ai`);
+      else show(e.message, 'bad');
+    } finally { setBusy(null); }
+  };
+  const renew = async (autoRenew) => {
+    setBusy('renew');
+    try { await api.put('/ai/plan/auto-renew', { autoRenew }); show(autoRenew ? t('plan.resumed') : t('plan.cancelled', { date: fmtDate(plan.periodEnd) })); onChange(); }
+    catch (e) { show(e.message, 'bad'); } finally { setBusy(null); }
+  };
+
+  if (!plan) {
+    return (
+      <div className="av-plan">
+        <div className="grow">
+          <div className="av-plan-title"><Icon name="star" size={18} /> <strong>{t('plan.name')}</strong> <span className="av-plan-price">{t('plan.price', { amt: rupees(offer.pricePaise) })}</span></div>
+          <div className="small">{t('plan.pitch', { min: offer.minutes })}</div>
+          <div className="tiny muted">{t('plan.terms', { days: offer.days })}</div>
+        </div>
+        <Button onClick={() => setConfirm(true)}>{t('plan.get', { amt: rupees(offer.pricePaise) })}</Button>
+        <Modal open={confirm} onClose={() => setConfirm(false)} title={t('plan.confirmTitle')}
+          footer={<><Button variant="ghost" onClick={() => setConfirm(false)}>{t('core.cancel')}</Button><Button onClick={subscribe} loading={busy === 'sub'}>{balance !== null && balance < offer.pricePaise ? t('consult.addToWallet', { amt: rupees(offer.pricePaise - balance) }) : t('plan.confirm', { amt: rupees(offer.pricePaise) })}</Button></>}>
+          <p>{t('plan.pitch', { min: offer.minutes })}</p>
+          <p className="small muted">{t('plan.confirmBody', { amt: rupees(offer.pricePaise), days: offer.days })}</p>
+          {balance !== null && <p className="small">{t('plan.balance', { amt: rupees(balance) })}</p>}
+        </Modal>
+      </div>
+    );
+  }
+  return (
+    <div className="stack-s">
+      <div className="av-plan on">
+        <div className="grow">
+          <div className="av-plan-title"><Icon name="star" size={18} /> <strong>{t('plan.name')}</strong> <span className="badge tone-ok">{t('plan.activeBadge')}</span></div>
+          <div className="small"><strong>{t('plan.left', { n: plan.minutesLeft, total: plan.minutesIncluded })}</strong></div>
+          <div className="av-plan-meter" role="progressbar" aria-valuemin={0} aria-valuemax={plan.minutesIncluded} aria-valuenow={plan.minutesLeft}><span style={{ width: `${(100 * plan.minutesLeft) / Math.max(1, plan.minutesIncluded)}%` }} /></div>
+          <div className="tiny muted">
+            {plan.autoRenew ? t('plan.renews', { date: fmtDate(plan.periodEnd), amt: rupees(plan.pricePaise) }) : t('plan.ends', { date: fmtDate(plan.periodEnd) })}
+            {' · '}<button type="button" className="link tiny" onClick={() => renew(!plan.autoRenew)} disabled={busy === 'renew'}>{plan.autoRenew ? t('plan.cancel') : t('plan.resume')}</button>
+          </div>
+        </div>
+        {plan.minutesLeft > 0
+          ? <Button onClick={onStart} loading={starting}>{t('plan.startPlan')}</Button>
+          : <span className="small muted" style={{ maxWidth: 220 }}>{t('plan.usedUp')}</span>}
+      </div>
+      <div className="av-daily">
+        <div className="row gap-s"><Icon name="sun" size={18} /><strong>{t('plan.daily')}</strong>{daily?.personName && <span className="small muted">{t('plan.dailyFor', { name: daily.personName })}</span>}</div>
+        {daily?.loading ? <div className="small muted">{t('ai.thinking')}</div>
+          : daily?.error ? <div className="small bad">{daily.error.message}</div>
+          : daily?.content ? <p className="av-daily-text">{daily.content}</p> : null}
+      </div>
     </div>
   );
 }
@@ -209,7 +291,7 @@ function AiConversation({ session: s, setSession, onClose, show, toast }) {
 
   const end = async () => {
     setBusy('end');
-    try { setSession(await api.post(`/ai/sessions/${s.id}/end`)); } catch (e) { show(e.message, 'bad'); } finally { setBusy(null); }
+    try { const x = await api.post(`/ai/sessions/${s.id}/end`); setSession((y) => ({ ...y, ...x, messages: x.messages || y.messages })); } catch (e) { show(e.message, 'bad'); } finally { setBusy(null); }
   };
   const extend = async () => {
     setBusy('extend');
@@ -240,8 +322,8 @@ function AiConversation({ session: s, setSession, onClose, show, toast }) {
       <div className="av-amountbar">
         {active ? (s.isFree
           ? <span>{t('ai.freeLeft', { n: freeLeft ?? '…' })}</span>
-          : <><span>{t('x.left', { t: mmss(remaining) })} <button type="button" className="link small" onClick={extend} disabled={busy === 'extend'}>+5 {t('common.min', { n: '' }).trim()}</button></span><span>{rupees(Math.min(s.heldPaise, elapsedMin * s.ratePaise))}</span></>)
-          : <><span>{t('ai.ended')}</span><span>{s.isFree ? t('ai.free') : t('x.charged', { amt: rupees(s.chargedPaise || 0) })}</span></>}
+          : <><span>{t('x.left', { t: mmss(remaining) })} <button type="button" className="link small" onClick={extend} disabled={busy === 'extend'}>+5 {t('common.min', { n: '' }).trim()}</button></span><span>{s.onPlan ? t('plan.name') : rupees(Math.min(s.heldPaise, elapsedMin * s.ratePaise))}</span></>)
+          : <><span>{t('ai.ended')}</span><span>{s.onPlan ? t('plan.usedMin', { n: s.planMinutesUsed ?? 0 }) : s.isFree ? t('ai.free') : t('x.charged', { amt: rupees(s.chargedPaise || 0) })}</span></>}
       </div>
       <div className="chat" style={{ flex: 1, minHeight: 0 }}>
         <div className="chat-list" ref={listRef}>

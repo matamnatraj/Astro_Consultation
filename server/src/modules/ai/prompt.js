@@ -7,7 +7,7 @@ import { panchang, muhurat, MUHURAT_PURPOSES } from '../../providers/astrology/v
 
 export const LANGUAGE_NAMES = { en: 'English', hi: 'Hindi', te: 'Telugu', ta: 'Tamil', kn: 'Kannada', mr: 'Marathi', bn: 'Bengali', gu: 'Gujarati' };
 
-const HOUSE_THEMES = ['self and health', 'money and family', 'courage and siblings', 'home and mother', 'children and studies', 'work, debts and health', 'marriage and partnerships', 'change and longevity', 'luck and teachers', 'career and status', 'gains and friends', 'expenses and foreign lands'];
+const HOUSE_THEMES = ['self and health', 'money and family', 'courage and siblings', 'home and mother', 'children and studies', 'work, debts and health', 'marriage and partnerships', 'change, research and hidden matters', 'luck and teachers', 'career and status', 'gains and friends', 'expenses and foreign lands'];
 
 export function systemPrompt({ language, mode, rules }) {
   const lang = LANGUAGE_NAMES[language] || 'English';
@@ -145,17 +145,18 @@ export const DISTRESS_REPLY = {
 
 // First notice in every AI session, in the session's language (it doubles as the AI disclosure).
 const INTRO = {
-  en: ['You are chatting with the Astrovedas AI Astrologer, an AI system.', '{n} free question(s) left.', 'Billed per started minute at {rate}/min, up to {m} min. Unused minutes go back to your wallet.'],
-  hi: ['आप Astrovedas AI ज्योतिषी से बात कर रहे हैं, जो एक AI सिस्टम है।', 'बचे मुफ़्त सवाल: {n}।', 'हर शुरू हुए मिनट का शुल्क {rate}/मिनट, अधिकतम {m} मिनट। बचे मिनट आपके वॉलेट में लौट आते हैं।'],
-  te: ['మీరు Astrovedas AI జ్యోతిష్యుడితో చాట్ చేస్తున్నారు, ఇది ఒక AI వ్యవస్థ.', 'మిగిలిన ఉచిత ప్రశ్నలు: {n}.', 'ప్రారంభమైన ప్రతి నిమిషానికి {rate}/నిమిషం, గరిష్ఠంగా {m} నిమిషాలు. వాడని నిమిషాలు మీ వాలెట్‌కు తిరిగి వస్తాయి.'],
-  ta: ['நீங்கள் Astrovedas AI ஜோதிடருடன் உரையாடுகிறீர்கள், இது ஒரு AI அமைப்பு.', 'மீதமுள்ள இலவசக் கேள்விகள்: {n}.', 'தொடங்கிய ஒவ்வொரு நிமிடத்திற்கும் {rate}/நிமிடம், அதிகபட்சம் {m} நிமிடங்கள். பயன்படுத்தாத நிமிடங்கள் வாலட்டுக்குத் திரும்பும்.'],
-  kn: ['ನೀವು Astrovedas AI ಜ್ಯೋತಿಷಿಯೊಂದಿಗೆ ಚಾಟ್ ಮಾಡುತ್ತಿದ್ದೀರಿ, ಇದು ಒಂದು AI ವ್ಯವಸ್ಥೆ.', 'ಉಳಿದ ಉಚಿತ ಪ್ರಶ್ನೆಗಳು: {n}.', 'ಪ್ರಾರಂಭವಾದ ಪ್ರತಿ ನಿಮಿಷಕ್ಕೆ {rate}/ನಿಮಿಷ, ಗರಿಷ್ಠ {m} ನಿಮಿಷ. ಬಳಸದ ನಿಮಿಷಗಳು ನಿಮ್ಮ ವಾಲೆಟ್‌ಗೆ ಹಿಂತಿರುಗುತ್ತವೆ.'],
-  mr: ['तुम्ही Astrovedas AI ज्योतिषींशी बोलत आहात, ही एक AI प्रणाली आहे.', 'उरलेले मोफत प्रश्न: {n}.', 'सुरू झालेल्या प्रत्येक मिनिटाला {rate}/मिनिट, कमाल {m} मिनिटे. न वापरलेली मिनिटे वॉलेटमध्ये परत येतात.'],
-  bn: ['আপনি Astrovedas AI জ্যোতিষীর সাথে চ্যাট করছেন, এটি একটি AI ব্যবস্থা।', 'বাকি বিনামূল্যে প্রশ্ন: {n}।', 'শুরু হওয়া প্রতি মিনিটে {rate}/মিনিট, সর্বোচ্চ {m} মিনিট। অব্যবহৃত মিনিট আপনার ওয়ালেটে ফেরত যায়।'],
-  gu: ['તમે Astrovedas AI જ્યોતિષી સાથે ચેટ કરી રહ્યા છો, જે એક AI સિસ્ટમ છે.', 'બાકી મફત પ્રશ્નો: {n}.', 'શરૂ થયેલી દરેક મિનિટ માટે {rate}/મિનિટ, વધુમાં વધુ {m} મિનિટ. ન વપરાયેલી મિનિટો તમારા વૉલેટમાં પાછી આવે છે.'],
+  en: ['You are chatting with the Astrovedas AI Astrologer, an AI system.', '{n} free question(s) left.', 'Billed per started minute at {rate}/min, up to {m} min. Unused minutes go back to your wallet.', 'AI Plus session: up to {m} min from your plan ({left} min left this month).'],
+  hi: ['आप Astrovedas AI ज्योतिषी से बात कर रहे हैं, जो एक AI सिस्टम है।', 'बचे मुफ़्त सवाल: {n}।', 'हर शुरू हुए मिनट का शुल्क {rate}/मिनट, अधिकतम {m} मिनट। बचे मिनट आपके वॉलेट में लौट आते हैं।', 'AI Plus सत्र: आपके प्लान से अधिकतम {m} मिनट (इस महीने {left} मिनट बाकी)।'],
+  te: ['మీరు Astrovedas AI జ్యోతిష్యుడితో చాట్ చేస్తున్నారు, ఇది ఒక AI వ్యవస్థ.', 'మిగిలిన ఉచిత ప్రశ్నలు: {n}.', 'ప్రారంభమైన ప్రతి నిమిషానికి {rate}/నిమిషం, గరిష్ఠంగా {m} నిమిషాలు. వాడని నిమిషాలు మీ వాలెట్‌కు తిరిగి వస్తాయి.', 'AI Plus సెషన్: మీ ప్లాన్ నుండి గరిష్ఠంగా {m} నిమిషాలు (ఈ నెల {left} నిమిషాలు మిగిలాయి).'],
+  ta: ['நீங்கள் Astrovedas AI ஜோதிடருடன் உரையாடுகிறீர்கள், இது ஒரு AI அமைப்பு.', 'மீதமுள்ள இலவசக் கேள்விகள்: {n}.', 'தொடங்கிய ஒவ்வொரு நிமிடத்திற்கும் {rate}/நிமிடம், அதிகபட்சம் {m} நிமிடங்கள். பயன்படுத்தாத நிமிடங்கள் வாலட்டுக்குத் திரும்பும்.', 'AI Plus அமர்வு: உங்கள் திட்டத்திலிருந்து அதிகபட்சம் {m} நிமிடங்கள் (இந்த மாதம் {left} நிமிடங்கள் மீதம்).'],
+  kn: ['ನೀವು Astrovedas AI ಜ್ಯೋತಿಷಿಯೊಂದಿಗೆ ಚಾಟ್ ಮಾಡುತ್ತಿದ್ದೀರಿ, ಇದು ಒಂದು AI ವ್ಯವಸ್ಥೆ.', 'ಉಳಿದ ಉಚಿತ ಪ್ರಶ್ನೆಗಳು: {n}.', 'ಪ್ರಾರಂಭವಾದ ಪ್ರತಿ ನಿಮಿಷಕ್ಕೆ {rate}/ನಿಮಿಷ, ಗರಿಷ್ಠ {m} ನಿಮಿಷ. ಬಳಸದ ನಿಮಿಷಗಳು ನಿಮ್ಮ ವಾಲೆಟ್‌ಗೆ ಹಿಂತಿರುಗುತ್ತವೆ.', 'AI Plus ಸೆಷನ್: ನಿಮ್ಮ ಪ್ಲಾನ್\u200cನಿಂದ ಗರಿಷ್ಠ {m} ನಿಮಿಷ (ಈ ತಿಂಗಳು {left} ನಿಮಿಷ ಉಳಿದಿದೆ).'],
+  mr: ['तुम्ही Astrovedas AI ज्योतिषींशी बोलत आहात, ही एक AI प्रणाली आहे.', 'उरलेले मोफत प्रश्न: {n}.', 'सुरू झालेल्या प्रत्येक मिनिटाला {rate}/मिनिट, कमाल {m} मिनिटे. न वापरलेली मिनिटे वॉलेटमध्ये परत येतात.', 'AI Plus सत्र: तुमच्या प्लॅनमधून कमाल {m} मिनिटे (या महिन्यात {left} मिनिटे बाकी).'],
+  bn: ['আপনি Astrovedas AI জ্যোতিষীর সাথে চ্যাট করছেন, এটি একটি AI ব্যবস্থা।', 'বাকি বিনামূল্যে প্রশ্ন: {n}।', 'শুরু হওয়া প্রতি মিনিটে {rate}/মিনিট, সর্বোচ্চ {m} মিনিট। অব্যবহৃত মিনিট আপনার ওয়ালেটে ফেরত যায়।', 'AI Plus সেশন: আপনার প্ল্যান থেকে সর্বোচ্চ {m} মিনিট (এই মাসে {left} মিনিট বাকি)।'],
+  gu: ['તમે Astrovedas AI જ્યોતિષી સાથે ચેટ કરી રહ્યા છો, જે એક AI સિસ્ટમ છે.', 'બાકી મફત પ્રશ્નો: {n}.', 'શરૂ થયેલી દરેક મિનિટ માટે {rate}/મિનિટ, વધુમાં વધુ {m} મિનિટ. ન વપરાયેલી મિનિટો તમારા વૉલેટમાં પાછી આવે છે.', 'AI Plus સત્ર: તમારા પ્લાનમાંથી વધુમાં વધુ {m} મિનિટ (આ મહિને {left} મિનિટ બાકી).'],
 };
-export function introNotice(language, { free, rate, minutes }) {
-  const [who, freeLine, paidLine] = INTRO[language] || INTRO.en;
-  const rest = free != null ? freeLine.replace('{n}', free) : paidLine.replace('{rate}', rate).replace('{m}', minutes);
+export function introNotice(language, { free, rate, minutes, plan, left }) {
+  const [who, freeLine, paidLine, planLine] = INTRO[language] || INTRO.en;
+  const rest = plan != null ? planLine.replace('{m}', plan).replace('{left}', left)
+    : free != null ? freeLine.replace('{n}', free) : paidLine.replace('{rate}', rate).replace('{m}', minutes);
   return `${who} ${rest}`;
 }

@@ -42,9 +42,9 @@ export default function AiAstrologer() {
 
   const st = status.data;
   const consent = async () => { setBusy('consent'); try { await api.post('/ai/consent'); await status.reload(); } catch (e) { setErr(e); } finally { setBusy(null); } };
-  const start = async (free) => {
-    setBusy(free ? 'free' : 'paid'); setErr(null);
-    try { setSession(await api.post('/ai/sessions', { ...setup, free })); refreshWallet(); status.reload(); }
+  const start = async (free, usePlan = false) => {
+    setBusy(usePlan ? 'plan' : free ? 'free' : 'paid'); setErr(null);
+    try { setSession(await api.post('/ai/sessions', { ...setup, free, usePlan })); refreshWallet(); status.reload(); }
     catch (e) {
       if (e.details?.code === 'insufficient_balance') router.push(`/wallet?add=${Math.ceil((e.details.requiredPaise - e.details.balancePaise) / 100)}`);
       else if (e.details?.code === 'ai_session_active') setSession(await api.get(`/ai/sessions/${e.details.sessionId}`));
@@ -90,6 +90,8 @@ export default function AiAstrologer() {
             {setup.mode === 'voice' && !canListen ? <Txt size={12} color={c.text2}>{t('ai.noMicApp')}</Txt> : null}
             <Txt w="s">{t('ai.replyIn')}</Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{LANGS.map((l) => <ChipToggle key={l.code} label={l.native} active={setup.language === l.code} onPress={() => setSetup({ ...setup, language: l.code })} />)}</View>
+            <PlanCard st={st} balance={balance} birthProfileId={setup.birthProfileId} language={setup.language}
+              onStart={() => start(false, true)} starting={busy === 'plan'} onChange={() => { status.reload(); refreshWallet(); }} show={show} />
             {st.freeQuestionsLeft > 0 ? (
               <View style={{ backgroundColor: c.accentSoft, borderRadius: 16, padding: 14, gap: 8 }}>
                 <Txt w="s">{t('ai.freeLeft', { n: st.freeQuestionsLeft })}</Txt><Txt size={12.5} color={c.text2}>{t('ai.freeNote')}</Txt>
@@ -110,7 +112,7 @@ export default function AiAstrologer() {
               <Pressable key={h.id} onPress={() => api.get(`/ai/sessions/${h.id}`).then(setSession)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }} accessibilityRole="button">
                 <MCI name={h.mode === 'voice' ? 'microphone-outline' : 'message-text-outline'} size={20} color={c.primary} />
                 <View style={{ flex: 1 }}><Txt w="m" size={14}>{h.personName} · {t('ai.questions', { n: h.questions })}</Txt><Txt size={12} color={c.muted}>{new Date(h.startedAt).toLocaleString()}</Txt></View>
-                <Txt size={13}>{h.isFree ? t('ai.free') : rupees(h.chargedPaise || 0)}</Txt>
+                <Txt size={13}>{h.onPlan ? t('plan.usedMin', { n: h.planMinutesUsed ?? 0 }) : h.isFree ? t('ai.free') : rupees(h.chargedPaise || 0)}</Txt>
               </Pressable>
             ))}
           </View>
@@ -118,6 +120,99 @@ export default function AiAstrologer() {
       </ScrollView>
       {toast}
     </SafeAreaView>
+  );
+}
+
+const fmtDate = (d) => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** AI Plus: subscribe from the wallet, minutes left, renewal, start on plan minutes, today's reading. */
+function PlanCard({ st, balance, birthProfileId, language, onStart, starting, onChange, show }) {
+  const { api } = useAuth();
+  const t = useT();
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(null);
+  const [daily, setDaily] = useState(null);
+  const plan = st.plan;
+  const offer = st.planOffer;
+  const short = balance !== null && balance < offer.pricePaise;
+
+  useEffect(() => {
+    if (!plan || !birthProfileId) { setDaily(null); return undefined; }
+    let live = true;
+    setDaily({ loading: true });
+    api.get(`/ai/plan/daily?birthProfileId=${birthProfileId}&language=${language}`).then((d) => live && setDaily(d)).catch((e) => live && setDaily({ error: e }));
+    return () => { live = false; };
+  }, [plan?.id, birthProfileId, language]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const subscribe = async () => {
+    if (short) { setConfirm(false); router.push(`/wallet?add=${Math.ceil((offer.pricePaise - balance) / 100)}`); return; }
+    setBusy('sub');
+    try { await api.post('/ai/plan'); setConfirm(false); show(t('plan.subscribed')); onChange(); }
+    catch (e) {
+      if (e.details?.code === 'insufficient_balance') { setConfirm(false); router.push(`/wallet?add=${Math.ceil((e.details.requiredPaise - e.details.balancePaise) / 100)}`); }
+      else show(e.message, 'bad');
+    } finally { setBusy(null); }
+  };
+  const renew = async (autoRenew) => {
+    setBusy('renew');
+    try { await api.put('/ai/plan/auto-renew', { autoRenew }); show(autoRenew ? t('plan.resumed') : t('plan.cancelled', { date: fmtDate(plan.periodEnd) })); onChange(); }
+    catch (e) { show(e.message, 'bad'); } finally { setBusy(null); }
+  };
+
+  if (!plan) {
+    return (
+      <LinearGradient colors={['#FFF1DF', '#FDE6D3']} style={{ borderRadius: 18, borderWidth: 1.5, borderColor: c.primary, padding: 14, gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <MCI name="star-four-points" size={18} color={c.primary} />
+          <Txt w="b" size={16}>{t('plan.name')}</Txt>
+          <Txt w="s" color={c.primary}>{t('plan.price', { amt: rupees(offer.pricePaise) })}</Txt>
+        </View>
+        <Txt size={13.5}>{t('plan.pitch', { min: offer.minutes })}</Txt>
+        <Txt size={11.5} color={c.text2}>{t('plan.terms', { days: offer.days })}</Txt>
+        <GradientButton size="sm" title={t('plan.get', { amt: rupees(offer.pricePaise) })} onPress={() => setConfirm(true)} trailing="" />
+        <Sheet visible={confirm} onClose={() => setConfirm(false)} title={t('plan.confirmTitle')}
+          footer={<GradientButton title={short ? t('consult.addToWallet', { amt: rupees(offer.pricePaise - balance) }) : t('plan.confirm', { amt: rupees(offer.pricePaise) })} onPress={subscribe} loading={busy === 'sub'} trailing="" />}>
+          <View style={{ gap: 10 }}>
+            <Txt>{t('plan.pitch', { min: offer.minutes })}</Txt>
+            <Txt size={13} color={c.text2}>{t('plan.confirmBody', { amt: rupees(offer.pricePaise), days: offer.days })}</Txt>
+            {balance !== null ? <Txt size={13} w="m">{t('plan.balance', { amt: rupees(balance) })}</Txt> : null}
+          </View>
+        </Sheet>
+      </LinearGradient>
+    );
+  }
+  const pct = (100 * plan.minutesLeft) / Math.max(1, plan.minutesIncluded);
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={{ borderRadius: 18, borderWidth: 1.5, borderColor: c.ok, padding: 14, gap: 8, backgroundColor: c.surface }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <MCI name="star-four-points" size={18} color={c.primary} />
+          <Txt w="b" size={16}>{t('plan.name')}</Txt>
+          <View style={{ backgroundColor: c.okSoft, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 }}><Txt size={11.5} w="s" color={c.ok}>{t('plan.activeBadge')}</Txt></View>
+        </View>
+        <Txt w="s" size={14}>{t('plan.left', { n: plan.minutesLeft, total: plan.minutesIncluded })}</Txt>
+        <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: plan.minutesIncluded, now: plan.minutesLeft }} style={{ height: 6, borderRadius: 3, backgroundColor: c.accentSoft, overflow: 'hidden' }}>
+          <View style={{ width: `${pct}%`, height: '100%', backgroundColor: c.primary }} />
+        </View>
+        <Txt size={12} color={c.text2}>{plan.autoRenew ? t('plan.renews', { date: fmtDate(plan.periodEnd), amt: rupees(plan.pricePaise) }) : t('plan.ends', { date: fmtDate(plan.periodEnd) })}</Txt>
+        <Pressable onPress={() => renew(!plan.autoRenew)} disabled={busy === 'renew'} accessibilityRole="button" hitSlop={6}>
+          <Txt size={13} w="s" color={c.primary}>{plan.autoRenew ? t('plan.cancel') : t('plan.resume')}</Txt>
+        </Pressable>
+        {plan.minutesLeft > 0
+          ? <GradientButton size="sm" title={t('plan.startPlan')} onPress={onStart} loading={starting} trailing="" />
+          : <Txt size={12.5} color={c.text2}>{t('plan.usedUp')}</Txt>}
+      </View>
+      <View style={{ backgroundColor: c.accentSoft, borderRadius: 18, padding: 14, gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <Ionicons name="sunny-outline" size={18} color={c.primary} />
+          <Txt w="s">{t('plan.daily')}</Txt>
+          {daily?.personName ? <Txt size={12.5} color={c.text2}>{t('plan.dailyFor', { name: daily.personName })}</Txt> : null}
+        </View>
+        {daily?.loading ? <Txt size={13} color={c.text2}>{t('ai.thinking')}</Txt>
+          : daily?.error ? <Txt size={13} color={c.bad}>{daily.error.message}</Txt>
+          : daily?.content ? <Txt size={14} style={{ lineHeight: 21 }}>{daily.content}</Txt> : null}
+      </View>
+    </View>
   );
 }
 
@@ -184,7 +279,7 @@ function Conversation({ session: s, setSession, onClose, show, toast }) {
       onError: (e) => { setListening(false); if (e.message === 'not-allowed') show(t('ai.micBlocked'), 'bad'); },
     });
   };
-  const end = async () => { setBusy('end'); try { setSession(await api.post(`/ai/sessions/${s.id}/end`)); } catch (e) { show(e.message, 'bad'); } finally { setBusy(null); } };
+  const end = async () => { setBusy('end'); try { const x = await api.post(`/ai/sessions/${s.id}/end`); setSession((y) => ({ ...y, ...x, messages: x.messages || y.messages })); } catch (e) { show(e.message, 'bad'); } finally { setBusy(null); } };
   const extend = async () => {
     setBusy('extend');
     try { const x = await api.post(`/ai/sessions/${s.id}/extend`, { minutes: 5 }); setSession((y) => ({ ...y, ...x })); show(t('ai.extended')); }
@@ -213,9 +308,9 @@ function Conversation({ session: s, setSession, onClose, show, toast }) {
         {active ? (s.isFree ? <Txt w="m">{t('ai.freeLeft', { n: freeLeft ?? '…' })}</Txt> : (
           <>
             <Txt w="m">{t('ai.left', { t: mmss(remaining) })} <Txt w="s" color={c.primary} onPress={extend}>  +5 min</Txt></Txt>
-            <Txt w="b">{rupees(Math.min(s.heldPaise, elapsedMin * s.ratePaise))}</Txt>
+            <Txt w="b">{s.onPlan ? t('plan.name') : rupees(Math.min(s.heldPaise, elapsedMin * s.ratePaise))}</Txt>
           </>
-        )) : <><Txt w="m">{t('ai.ended')}</Txt><Txt w="b">{s.isFree ? t('ai.free') : rupees(s.chargedPaise || 0)}</Txt></>}
+        )) : <><Txt w="m">{t('ai.ended')}</Txt><Txt w="b">{s.onPlan ? t('plan.usedMin', { n: s.planMinutesUsed ?? 0 }) : s.isFree ? t('ai.free') : rupees(s.chargedPaise || 0)}</Txt></>}
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <FlatList ref={listRef} data={items} keyExtractor={(m) => String(m.id)} contentContainerStyle={{ padding: 14, gap: 12 }}

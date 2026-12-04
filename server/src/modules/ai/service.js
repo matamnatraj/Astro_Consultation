@@ -4,6 +4,7 @@ import { badRequest, conflict, forbidden, notFound, AppError } from '../../lib/e
 import { rupees } from '../../lib/money.js';
 import { publishToUser } from '../../realtime/hub.js';
 import { postEntry } from '../wallet/service.js';
+import { activePlan } from './plan.js';
 import { ai } from '../../providers/ai/index.js';
 import { systemPrompt, toolsFor, isDistress, DISTRESS_REPLY, LANGUAGE_NAMES, introNotice } from './prompt.js';
 
@@ -28,7 +29,7 @@ export const presentSession = (s) => ({
   id: s.session_id, birthProfileId: s.birth_profile_id, personName: s.full_name, mode: s.mode, status: s.status, language: s.language,
   isFree: s.is_free, ratePaise: s.rate_paise, minutes: s.minutes, heldPaise: s.held_paise, chargedPaise: s.charged_paise,
   questions: s.questions, startedAt: s.started_at, expiresAt: s.expires_at, endedAt: s.ended_at, endReason: s.end_reason,
-  flagged: s.flagged, handoffSummary: s.handoff_summary,
+  flagged: s.flagged, handoffSummary: s.handoff_summary, onPlan: Boolean(s.subscription_id), planMinutesUsed: s.plan_minutes_used ?? null,
 });
 export const presentMessage = (m) => ({
   id: m.message_id, role: m.role, content: m.content, reported: m.reported, createdAt: m.created_at,
@@ -55,7 +56,7 @@ export async function ownSession(t, user, id, lock = false) {
 }
 
 // ───────────── Start / extend / end ─────────────
-export async function startSession({ user, clientId, birthProfileId, mode, minutes, free, language }) {
+export async function startSession({ user, clientId, birthProfileId, mode, minutes, free, usePlan = false, language }) {
   return tx(async (t) => {
     const consent = await t.one('SELECT ai_consent_at FROM client_profiles WHERE client_id = $1', [clientId]);
     if (!consent?.ai_consent_at) throw new AppError(412, 'ai_consent_required', 'Please accept the AI Astrologer terms first.');
@@ -66,7 +67,20 @@ export async function startSession({ user, clientId, birthProfileId, mode, minut
     if (active) throw conflict('You already have an AI session open. End it before starting a new one.', { code: 'ai_session_active', sessionId: active.session_id });
 
     let s;
-    if (free) {
+    let notice;
+    if (usePlan) {
+      const plan = await activePlan(t, clientId, true);
+      if (!plan) throw new AppError(402, 'ai_plan_required', 'You don\'t have an active AI Plus plan.');
+      const left = plan.minutes_included - plan.minutes_used;
+      if (left <= 0) throw conflict('Your AI Plus minutes for this month are used up. Start a pay-per-minute session instead.', { code: 'ai_plan_minutes_used' });
+      const m = Math.min(minutes, left);
+      s = await t.one(
+        `INSERT INTO ai_sessions (client_id, user_id, birth_profile_id, mode, language, minutes, subscription_id, expires_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7, now() + make_interval(mins => $6)) RETURNING session_id`,
+        [clientId, user.userId, birthProfileId, mode, language, m, plan.subscription_id],
+      );
+      notice = introNotice(language, { plan: m, left });
+    } else if (free) {
       if ((await freeQuestionsLeft(t, clientId)) <= 0) throw conflict('Your free questions are used up. Start a paid session to continue.', { code: 'ai_free_used' });
       s = await t.one(
         `INSERT INTO ai_sessions (client_id, user_id, birth_profile_id, mode, language, is_free, expires_at)
@@ -81,10 +95,10 @@ export async function startSession({ user, clientId, birthProfileId, mode, minut
         [clientId, user.userId, birthProfileId, mode, language, rate, minutes, rate * minutes],
       );
       await postEntry(t, { userId: user.userId, type: 'hold', amountPaise: -rate * minutes, aiSessionId: s.session_id,
-        description: `AI Astrologer ${mode} — ${minutes} min held at ${rupees(rate)}/min` });
+        description: `AI Astrologer ${mode} — ${minutes} min held at ₹${rupees(rate)}/min` });
     }
-    await t.query(`INSERT INTO ai_messages (session_id, role, content) VALUES ($1,'notice',$2)`, [s.session_id,
-      introNotice(language, free ? { free: await freeQuestionsLeft(t, clientId) } : { rate: rupees(AI_RATES[mode]), minutes })]);
+    notice ||= introNotice(language, free ? { free: await freeQuestionsLeft(t, clientId) } : { rate: `₹${rupees(AI_RATES[mode])}`, minutes });
+    await t.query(`INSERT INTO ai_messages (session_id, role, content) VALUES ($1,'notice',$2)`, [s.session_id, notice]);
     return loadSession(t, s.session_id);
   });
 }
@@ -94,6 +108,13 @@ export async function extendSession(user, id, minutes) {
     const s = await ownSession(t, user, id, true);
     if (s.status !== 'active') throw conflict('This session has ended');
     if (s.is_free) throw badRequest('Free sessions cannot be extended; start a paid session instead.');
+    if (s.subscription_id) {
+      const plan = await t.one('SELECT * FROM ai_subscriptions WHERE subscription_id = $1 FOR UPDATE', [s.subscription_id]);
+      const left = plan.minutes_included - plan.minutes_used - s.minutes;
+      if (left < minutes) throw conflict(left > 0 ? `Only ${left} plan minute(s) are left this month.` : 'Your AI Plus minutes for this month are used up.', { code: 'ai_plan_minutes_used', minutesLeft: Math.max(0, left) });
+      await t.query(`UPDATE ai_sessions SET minutes = minutes + $2, expires_at = GREATEST(expires_at, now()) + make_interval(mins => $2) WHERE session_id = $1`, [s.session_id, minutes]);
+      return loadSession(t, s.session_id);
+    }
     const amount = s.rate_paise * minutes;
     await postEntry(t, { userId: s.user_id, type: 'hold', amountPaise: -amount, aiSessionId: s.session_id, description: `AI Astrologer — ${minutes} more min held` });
     await t.query(`UPDATE ai_sessions SET minutes = minutes + $2, held_paise = held_paise + $3,
@@ -107,17 +128,25 @@ export async function endSession(t, s, reason) {
   if (s.status !== 'active') return s;
   const endedAt = new Date();
   let charged = 0;
-  if (!s.is_free) {
+  let planUsed = null;
+  let note;
+  if (s.subscription_id) {
+    // Plan sessions use started minutes (minimum one) from the monthly allowance; nothing is charged to the wallet.
+    planUsed = s.questions === 0 ? 0 : Math.min(s.minutes, Math.max(1, Math.ceil((endedAt - new Date(s.started_at)) / 60_000)));
+    const p = await t.one(`UPDATE ai_subscriptions SET minutes_used = LEAST(minutes_included, minutes_used + $2) WHERE subscription_id = $1
+                           RETURNING minutes_included - minutes_used AS left`, [s.subscription_id, planUsed]);
+    note = `Session ended (${reason}). Used ${planUsed} AI Plus minute(s); ${p.left} left this month.`;
+  } else if (!s.is_free) {
     const elapsedMin = Math.max(1, Math.ceil((endedAt - new Date(s.started_at)) / 60_000));
     charged = Math.min(s.held_paise, elapsedMin * s.rate_paise);
     // An unanswered session (no question asked) is not charged.
     if (s.questions === 0) charged = 0;
     await postEntry(t, { userId: s.user_id, type: 'release', amountPaise: s.held_paise - charged, aiSessionId: s.session_id, description: 'AI Astrologer — unused balance released' });
   }
-  await t.query(`UPDATE ai_sessions SET status = 'ended', ended_at = $2, end_reason = $3, charged_paise = $4 WHERE session_id = $1`,
-    [s.session_id, endedAt, reason, charged]);
+  await t.query(`UPDATE ai_sessions SET status = 'ended', ended_at = $2, end_reason = $3, charged_paise = $4, plan_minutes_used = $5 WHERE session_id = $1`,
+    [s.session_id, endedAt, reason, charged, planUsed]);
   await t.query(`INSERT INTO ai_messages (session_id, role, content) VALUES ($1,'notice',$2)`, [s.session_id,
-    s.is_free ? `Session ended (${reason}).` : `Session ended (${reason}). Charged ${rupees(charged)}; the rest of the held amount is back in your wallet.`]);
+    note || (s.is_free ? `Session ended (${reason}).` : `Session ended (${reason}). Charged ₹${rupees(charged)}; the rest of the held amount is back in your wallet.`)]);
   t.afterCommit(() => publishToUser(s.user_id, { type: 'ai.ended', sessionId: s.session_id, chargedPaise: charged }));
   return loadSession(t, s.session_id);
 }

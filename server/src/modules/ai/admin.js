@@ -16,7 +16,9 @@ r.get('/summary', perm('ai.review'), async (_req, res) => {
     (SELECT count(*) FROM ai_sessions WHERE status = 'active')::int AS active,
     (SELECT count(*) FROM ai_sessions WHERE flagged AND reviewed_at IS NULL)::int AS to_review,
     (SELECT count(*) FROM ai_messages WHERE reported)::int AS reported_answers,
-    (SELECT COALESCE(sum(charged_paise),0) FROM ai_sessions WHERE ended_at > now() - interval '30 days')::bigint AS revenue_30d`);
+    (SELECT COALESCE(sum(charged_paise),0) FROM ai_sessions WHERE ended_at > now() - interval '30 days')::bigint AS revenue_30d,
+    (SELECT count(*) FROM ai_subscriptions WHERE status = 'active' AND period_end > now())::int AS plan_subscribers,
+    (SELECT COALESCE(sum(price_paise),0) FROM ai_subscriptions WHERE created_at > now() - interval '30 days')::bigint AS plan_revenue_30d`);
   res.json(k);
 });
 

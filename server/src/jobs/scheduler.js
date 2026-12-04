@@ -3,6 +3,7 @@ import { config } from '../config.js';
 import { loadConsultation, cancelBeforeStart, markReady, complete, systemMessage } from '../modules/consultations/service.js';
 import { notify } from '../modules/notifications/service.js';
 import { endExpiredSessions } from '../modules/ai/service.js';
+import { renewDuePlans } from '../modules/ai/plan.js';
 
 const LOCK_ID = 727274; // advisory lock so only one instance runs jobs
 
@@ -81,6 +82,9 @@ export async function runJobsOnce() {
 
       // 8. AI Astrologer sessions past their paid time → settle and release the unused hold.
       await endExpiredSessions();
+
+      // 9. AI Plus plans at the end of their period → renew from the wallet, or let them lapse.
+      await renewDuePlans();
     } finally {
       await client.query('SELECT pg_advisory_unlock($1)', [LOCK_ID]);
     }

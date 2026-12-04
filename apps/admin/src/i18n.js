@@ -5,6 +5,8 @@ import { I18nProvider as SharedI18nProvider } from '@astro/shared';
 // forms are in English. Translations should be reviewed by native speakers before launch.
 
 const en = {
+  "ai.k.subscribers": "AI Plus subscribers",
+  "ai.k.planRevenue": "AI Plus sales (30 days)",
   'sec.operations': 'Operations', 'sec.finance': 'Finance', 'sec.content': 'Content', 'sec.insights': 'Insights', 'sec.governance': 'Governance',
   'sec.ai': 'AI Astrologer', 'nav.aiReview': 'AI conversations', 'nav.aiRules': 'AI interpretation rules',
   'ai.reviewTitle': 'AI conversations', 'ai.reviewSub': 'Review flagged and reported AI Astrologer sessions. Opening a transcript is logged.',
@@ -41,6 +43,8 @@ const en = {
 };
 
 const hi = {
+  "ai.k.subscribers": "AI Plus सदस्य",
+  "ai.k.planRevenue": "AI Plus बिक्री (30 दिन)",
   "sec.ai": "AI ज्योतिषी",
   "nav.aiReview": "AI बातचीत",
   "nav.aiRules": "AI व्याख्या नियम",
@@ -120,6 +124,8 @@ const hi = {
 };
 
 const te = {
+  "ai.k.subscribers": "AI Plus సభ్యులు",
+  "ai.k.planRevenue": "AI Plus అమ్మకాలు (30 రోజులు)",
   "sec.ai": "AI జ్యోతిష్యుడు",
   "nav.aiReview": "AI సంభాషణలు",
   "nav.aiRules": "AI వ్యాఖ్యాన నియమాలు",
@@ -199,6 +205,8 @@ const te = {
 };
 
 const ta = {
+  "ai.k.subscribers": "AI Plus சந்தாதாரர்கள்",
+  "ai.k.planRevenue": "AI Plus விற்பனை (30 நாட்கள்)",
   "sec.ai": "AI ஜோதிடர்",
   "nav.aiReview": "AI உரையாடல்கள்",
   "nav.aiRules": "AI விளக்க விதிகள்",
@@ -278,6 +286,8 @@ const ta = {
 };
 
 const kn = {
+  "ai.k.subscribers": "AI Plus ಚಂದಾದಾರರು",
+  "ai.k.planRevenue": "AI Plus ಮಾರಾಟ (30 ದಿನಗಳು)",
   "sec.ai": "AI ಜ್ಯೋತಿಷಿ",
   "nav.aiReview": "AI ಸಂಭಾಷಣೆಗಳು",
   "nav.aiRules": "AI ವ್ಯಾಖ್ಯಾನ ನಿಯಮಗಳು",
@@ -357,6 +367,8 @@ const kn = {
 };
 
 const mr = {
+  "ai.k.subscribers": "AI Plus सदस्य",
+  "ai.k.planRevenue": "AI Plus विक्री (30 दिवस)",
   "sec.ai": "AI ज्योतिषी",
   "nav.aiReview": "AI संभाषणे",
   "nav.aiRules": "AI अर्थ लावण्याचे नियम",
@@ -436,6 +448,8 @@ const mr = {
 };
 
 const bn = {
+  "ai.k.subscribers": "AI Plus গ্রাহক",
+  "ai.k.planRevenue": "AI Plus বিক্রি (30 দিন)",
   "sec.ai": "AI জ্যোতিষী",
   "nav.aiReview": "AI কথোপকথন",
   "nav.aiRules": "AI ব্যাখ্যার নিয়ম",

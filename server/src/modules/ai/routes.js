@@ -12,6 +12,7 @@ import {
   AI_FREE_QUESTIONS, AI_RATES, freeQuestionsLeft, presentSession, presentMessage, startSession, extendSession, endSession,
   ownSession, loadSession, ask, handoff, reportMessage,
 } from './service.js';
+import { AI_PLAN, activePlan, presentPlan, subscribe, setAutoRenew, dailyReading } from './plan.js';
 
 const r = Router();
 r.use(authenticate, requireRole('customer'));
@@ -22,7 +23,9 @@ r.get('/status', async (req, res) => {
   const active = await one(`SELECT s.*, b.full_name FROM ai_sessions s JOIN birth_profiles b USING (birth_profile_id) WHERE s.client_id = $1 AND s.status = 'active'`, [req.clientId]);
   res.json({
     consented: Boolean(c?.ai_consent_at), freeQuestions: AI_FREE_QUESTIONS, freeQuestionsLeft: await freeQuestionsLeft(null, req.clientId),
-    rates: AI_RATES, activeSession: active ? presentSession(active) : null, provider: ai.provider,
+    rates: AI_RATES, plan: presentPlan(await activePlan(null, req.clientId)),
+    planOffer: { pricePaise: AI_PLAN.pricePaise, minutes: AI_PLAN.minutes, days: AI_PLAN.days },
+    activeSession: active ? presentSession(active) : null, provider: ai.provider,
     disclosure: 'The AI Astrologer is an automated system, not a human astrologer. It reads your saved kundli to answer. Answers are guidance, not medical, legal or financial advice. Conversations are stored and may be reviewed by our team for safety and quality.',
   });
 });
@@ -45,7 +48,7 @@ r.get('/sessions', async (req, res) => {
 r.post('/sessions', rateLimit('ai-start', 20, 3600, (req) => req.user.userId), async (req, res) => {
   const b = parse(z.object({
     birthProfileId: z.string().uuid(), mode: z.enum(['chat', 'voice']).default('chat'),
-    free: z.boolean().default(false), minutes: z.number().int().min(1).max(60).default(10),
+    free: z.boolean().default(false), usePlan: z.boolean().default(false), minutes: z.number().int().min(1).max(60).default(10),
     language: z.enum(LANGUAGES).default('en'),
   }), req.body);
   const s = await startSession({ user: req.user, clientId: req.clientId, ...b });
@@ -75,11 +78,27 @@ r.post('/sessions/:id/end', async (req, res) => {
     if (cur.status !== 'active') throw conflict('This session has already ended');
     return endSession(t, cur, 'ended by you');
   });
-  res.json(presentSession(s));
+  const messages = await many('SELECT * FROM ai_messages WHERE session_id = $1 ORDER BY created_at', [s.session_id]);
+  res.json({ ...presentSession(s), messages: messages.map(presentMessage) });
 });
 
 r.post('/sessions/:id/handoff', rateLimit('ai-handoff', 10, 3600, (req) => req.user.userId), async (req, res) => {
   res.json(await handoff(req.user, req.params.id));
+});
+
+// ───────────── AI Plus monthly plan ─────────────
+r.post('/plan', rateLimit('ai-plan', 10, 3600, (req) => req.user.userId), async (req, res) => {
+  res.status(201).json(presentPlan(await subscribe({ user: req.user, clientId: req.clientId })));
+});
+
+r.put('/plan/auto-renew', async (req, res) => {
+  const { autoRenew } = parse(z.object({ autoRenew: z.boolean() }), req.body);
+  res.json(presentPlan(await setAutoRenew({ clientId: req.clientId, autoRenew })));
+});
+
+r.get('/plan/daily', rateLimit('ai-daily', 30, 3600, (req) => req.user.userId), async (req, res) => {
+  const q = parse(z.object({ birthProfileId: z.string().uuid(), language: z.enum(LANGUAGES).default('en') }), req.query);
+  res.json(await dailyReading({ clientId: req.clientId, ...q }));
 });
 
 r.post('/messages/:id/report', async (req, res) => {

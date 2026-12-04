@@ -106,11 +106,29 @@ const TOPICS = [
   ['education', /study|exam|education|college|पढ़ाई|शिक्षा|చదువు|படிப்பு|ಓದು|अभ्यास|পড়াশোনা|અભ્યાસ/i, 5],
 ];
 
-async function mockConverse({ messages, executeTool, onText, voice }) {
+async function mockDaily(call) {
+  const chart = await call('get_birth_chart');
+  const dasha = await call('get_current_dasha');
+  const { transits } = await call('get_transits');
+  const p = await call('get_panchang', {});
+  const moon = transits.find((x) => x.planet === 'Moon');
+  const jup = transits.find((x) => x.planet === 'Jupiter');
+  const parts = [
+    `Today the Moon moves through ${moon.sign}, your ${moon.houseFromMoon}th house from the natal Moon in ${chart.summary.moonSign}, which puts ${moon.theme.toLowerCase()} in focus.`,
+    dasha?.antardasha ? `With ${dasha.mahadasha.lord}–${dasha.antardasha.lord} dasha running, steady effort pays better than haste at work.` : '',
+    jup ? `Jupiter in your ${jup.houseFromMoon}th house from the Moon supports ${jup.theme.toLowerCase()}; be patient and generous in relationships.` : '',
+    `The day's tithi is ${p.tithi.paksha} ${p.tithi.name} with ${p.nakshatra.name} nakshatra.${p.rahuKaal ? ` Avoid starting important work during Rahu Kaal (${p.rahuKaal.label}).` : ''}`,
+    'A short walk and a few minutes of quiet prayer or breathing will help you stay balanced.',
+  ];
+  return `(Demo mode: a template reading until an AI key is configured.)\n${parts.filter(Boolean).join(' ')}`;
+}
+
+async function mockConverse({ messages, executeTool, onText, voice, daily }) {
   const last = [...messages].reverse().find((m) => m.role === 'user');
   const q = typeof last?.content === 'string' ? last.content : '';
   const toolTrace = [];
   const call = async (name, input = {}) => { const out = await executeTool(name, input); toolTrace.push({ name, input, ok: true }); return out; };
+  if (daily) { const text = await mockDaily(call); return { text, toolTrace, usage: null, model: 'demo', stopReason: 'end_turn' }; }
   const chart = await call('get_birth_chart');
   const dasha = await call('get_current_dasha');
   const topic = TOPICS.find(([, re]) => re.test(q));

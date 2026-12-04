@@ -242,3 +242,15 @@ html[data-theme="light"] .workspace .ws-body .ws-chat .chat { flex: 1; min-heigh
 .av-panchang-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
 .av-panchang-grid > div { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
 .av-panchang-grid .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+
+/* AI Plus */
+.av-plan { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; border: 1.5px solid var(--primary); border-radius: 16px; padding: 14px; background: linear-gradient(135deg, var(--accent-soft), var(--primary-soft)); }
+.av-plan.on { border-color: var(--ok, #2e7d32); background: var(--surface, #fff); }
+.av-plan .grow { min-width: 200px; display: flex; flex-direction: column; gap: 4px; }
+.av-plan-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--primary); }
+.av-plan-title strong { color: var(--text); font-size: 16px; }
+.av-plan-price { font-weight: 600; }
+.av-plan-meter { height: 6px; border-radius: 3px; background: var(--accent-soft); overflow: hidden; max-width: 320px; }
+.av-plan-meter span { display: block; height: 100%; background: var(--primary); border-radius: 3px; }
+.av-daily { border-radius: 16px; padding: 14px; background: var(--accent-soft); display: flex; flex-direction: column; gap: 6px; }
+.av-daily-text { margin: 0; white-space: pre-line; line-height: 1.55; }
